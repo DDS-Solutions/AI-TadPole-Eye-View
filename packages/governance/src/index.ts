@@ -15,4 +15,7 @@ export * from './layerAccessCrypto.js';
 export * from './tenantLayerAccessStore.js';
 export * from './businessContextMigration.js';
 export * from './businessContextStore.js';
+export * from './evidenceReceiptMigration.js';
+export * from './evidenceReceiptHash.js';
+export * from './evidenceReceiptStore.js';
 export * from './dailyReadBudget.js';

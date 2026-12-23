@@ -287,6 +287,9 @@ importers:
       '@gev/core':
         specifier: workspace:*
         version: link:../core
+      '@gev/economic':
+        specifier: workspace:*
+        version: link:../economic
     devDependencies:
       '@types/node':
         specifier: ^24.19.5

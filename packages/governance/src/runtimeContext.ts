@@ -19,6 +19,7 @@ import {
 } from './signedApproval.js';
 
 import { SqliteBusinessContextStore } from './businessContextStore.js';
+import { SqliteEvidenceReceiptStore } from './evidenceReceiptStore.js';
 import { TadpoleConnectionLifecycle } from './tadpoleSessionLifecycle.js';
 import { SqliteTenantLayerAccessStore } from './tenantLayerAccessStore.js';
 
@@ -33,6 +34,7 @@ export interface GovernanceRuntimeContext {
   connectionLifecycle: TadpoleConnectionLifecycle;
   tenantLayerAccessStore: SqliteTenantLayerAccessStore;
   businessContextStore: SqliteBusinessContextStore;
+  evidenceReceiptStore: SqliteEvidenceReceiptStore;
   startReaper(intervalMs?: number): { stop(): void };
   authority(): GovernanceAuthority;
   close(): void;
@@ -60,6 +62,7 @@ export interface GovernanceRuntimeContextOptions {
   };
   tenantLayerAccessStore?: SqliteTenantLayerAccessStore;
   businessContextStore?: SqliteBusinessContextStore;
+  evidenceReceiptStore?: SqliteEvidenceReceiptStore;
   credentialEncryptionKey?: Buffer;
 }
 
@@ -167,6 +170,14 @@ export function createGovernanceRuntimeContext(
         })
       : (undefined as unknown as SqliteBusinessContextStore));
 
+  const evidenceReceiptStore =
+    options.evidenceReceiptStore ??
+    (database
+      ? new SqliteEvidenceReceiptStore(database, clock, {
+          auditSink,
+        })
+      : (undefined as unknown as SqliteEvidenceReceiptStore));
+
   let closed = false;
   const activeReapers = new Set<NodeJS.Timeout>();
 
@@ -223,6 +234,7 @@ export function createGovernanceRuntimeContext(
     connectionLifecycle,
     tenantLayerAccessStore,
     businessContextStore,
+    evidenceReceiptStore,
     startReaper: (intervalMs = 30_000) => {
       const timer = setInterval(() => {
         if (closed) return;
