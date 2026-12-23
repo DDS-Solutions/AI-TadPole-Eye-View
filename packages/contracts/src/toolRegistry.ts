@@ -40,6 +40,16 @@ import {
   ToggleLayerInputSchema,
   ToggleLayerOutputSchema,
 } from './toolSchemas.js';
+import {
+  ListBusinessContextsInputSchema,
+  ListBusinessContextsOutputSchema,
+  ListEvidenceReceiptsInputSchema,
+  ListEvidenceReceiptsOutputSchema,
+  TraceEvidenceClaimInputSchema,
+  TraceEvidenceClaimOutputSchema,
+  VerifyEvidenceReceiptInputSchema,
+  VerifyEvidenceReceiptOutputSchema,
+} from './tadpoleEconomicToolSchemas.js';
 
 export const ToolMetadataSchema = z.object({
   name: z
@@ -283,6 +293,50 @@ export const OPERATOR_TOOLS = {
     inputSchema: AssessSiteRiskInputSchema,
     outputSchema: AssessSiteRiskOutputSchema,
   },
+  list_business_contexts: {
+    ...NONBILLABLE_READ_POLICY,
+    name: 'list_business_contexts',
+    description:
+      'List tenant-scoped BusinessContext lifecycle metadata (strictly non-PII; never decrypts sensitive SMB inputs) with provenance and quota status',
+    is_mutating: false,
+    is_dangerous: false,
+    is_cacheable: false,
+    inputSchema: ListBusinessContextsInputSchema,
+    outputSchema: ListBusinessContextsOutputSchema,
+  },
+  list_evidence_receipts: {
+    ...NONBILLABLE_READ_POLICY,
+    name: 'list_evidence_receipts',
+    description:
+      'List immutable tenant-scoped economic evidence bundle and analysis receipt summaries with SHA-256 digests and provenance',
+    is_mutating: false,
+    is_dangerous: false,
+    is_cacheable: false,
+    inputSchema: ListEvidenceReceiptsInputSchema,
+    outputSchema: ListEvidenceReceiptsOutputSchema,
+  },
+  verify_evidence_receipt: {
+    ...NONBILLABLE_READ_POLICY,
+    name: 'verify_evidence_receipt',
+    description:
+      'Cryptographically verify an immutable analysis receipt and/or the tenant SHA-256 receipt chain including M1 audit intent linkage',
+    is_mutating: false,
+    is_dangerous: false,
+    is_cacheable: false,
+    inputSchema: VerifyEvidenceReceiptInputSchema,
+    outputSchema: VerifyEvidenceReceiptOutputSchema,
+  },
+  trace_evidence_claim: {
+    ...NONBILLABLE_READ_POLICY,
+    name: 'trace_evidence_claim',
+    description:
+      'Trace a claim inside a verified immutable analysis receipt back to its underlying source evidence record, vintage, variable dictionary version, and M1 audit intent with prompt-injection neutralization',
+    is_mutating: false,
+    is_dangerous: false,
+    is_cacheable: false,
+    inputSchema: TraceEvidenceClaimInputSchema,
+    outputSchema: TraceEvidenceClaimOutputSchema,
+  },
 } as const satisfies Record<string, OperatorToolDefinition<string, z.ZodTypeAny, z.ZodTypeAny>>;
 
 export type OperatorToolName = keyof typeof OPERATOR_TOOLS;
@@ -308,6 +362,10 @@ export const OPERATOR_TOOL_REQUIRED_SCOPES = {
   compare_locations: ['read.telemetry'],
   analyze_workforce_context: ['read.telemetry'],
   assess_site_risk: ['read.telemetry'],
+  list_business_contexts: ['read.telemetry'],
+  list_evidence_receipts: ['read.telemetry'],
+  verify_evidence_receipt: ['read.telemetry'],
+  trace_evidence_claim: ['read.telemetry'],
 } as const satisfies Record<OperatorToolName, readonly CapabilityScope[]>;
 
 const OPERATOR_TOOL_NAME_SET: ReadonlySet<string> = new Set(Object.keys(OPERATOR_TOOLS));

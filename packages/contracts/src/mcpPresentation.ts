@@ -110,6 +110,26 @@ export const MCP_TOOL_PRESENTATION_POLICY = {
     idempotentHint: true,
     openWorldHint: false,
   },
+  list_business_contexts: {
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  list_evidence_receipts: {
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  verify_evidence_receipt: {
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  trace_evidence_claim: {
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
 } as const satisfies Record<OperatorToolName, ExplicitMcpToolSemantics>;
 
 export interface McpHttpToolDefinition {

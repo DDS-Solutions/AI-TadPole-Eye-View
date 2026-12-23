@@ -8,6 +8,7 @@ export * from './economicToolGovernance.js';
 export * from './marketAnalysisTools.js';
 export * from './workforceAnalysisTools.js';
 export * from './siteRiskTools.js';
+export * from './tadpoleEconomicTools.js';
 export * from './promptSafety.js';
 
 // If executed directly as CLI or MCP worker, launch the server

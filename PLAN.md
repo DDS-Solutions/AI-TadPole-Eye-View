@@ -3,7 +3,7 @@
 **Organization:** DDS-Solutions
 **Plan version:** 3.0
 **Verified against repository:** 2026-09-26
-**Status:** IN PROGRESS — Phase 13: Task 13.2 complete; task 13.3 ready
+**Status:** IN PROGRESS — Phase 13: Task 13.3 complete; task 13.4 ready
 **Canonical working copy:** `PLAN.md`
 **Synchronized named copy:** `MASTER_PLAN_V3.md`
 **File-size exception:** ADR 0030 permits this synchronized master-plan pair to exceed 500 lines so the resume protocol, tracker, and evidence remain one atomic source.
@@ -20,7 +20,7 @@ This plan replaces the inaccurate implementation assumptions in V2. “Complete�
 ```text
 PLAN_VERSION=3.0
 CURRENT_PHASE=13
-NEXT_TASK=13.3
+NEXT_TASK=13.4
 NEXT_TASK_STATUS=READY
 OQ1_POLICY_STATUS=ACCEPTED_LOCAL_ONLY
 TADPOLE_CLIENT_FIX_EVIDENCE=SATISFIED
@@ -1967,13 +1967,13 @@ the ADR, record DOC_BLOCKER with the exact missing facts and stop before impleme
 - [x] 8.5 Add content/instruction separation and prompt-injection tests before any provider/economic text enters an LLM/Tadpole context.
 - [x] 8 exit: suppressed/unavailable/stale cases validate; provenance is required; no persistence or live calls; ADG and affected gates pass.
 
-#### Ready-to-authorize 4-Pillar brief for NEXT_TASK 13.3
+#### Ready-to-authorize 4-Pillar brief for NEXT_TASK 13.4
 
 ```text
-[SCOPE_CONTRACT] packages/contracts, packages/ops-mcp, apps/server, docs. In scope: add read-only Tadpole economic operator tools (including BusinessContext metadata inspection, immutable evidence receipt lookup/verification/claim tracing, and governed economic read summaries) routed through the shared governed tool pipeline with strict identity/tenant isolation, capability scope intersection, per-tenant quota/rate limits, budget governance, required provenance, and untrusted-content/prompt-injection defenses. Out of scope: mutating Tadpole economic writes, live external API calls, or saved AOI watch notifications (Task 13.4).
-[PERFORMANCE_THRESHOLD] 100% unit, property, prompt-injection, and HTTP/stdio MCP parity tests green; governed tool dispatch < 10ms p95; official MCP conformance & inspector gate (0 schema errors), ADG, architectural-drift (0 files > 500 lines), and bundle-budget checks clean.
-[ARCHITECTURE_MODE] PLAN.md §2, §3, §4, §6, §10 Task 13.3; ADR 0031, ADR 0032, ADR 0038, ADR 0050, ADR 0053, ADR 0054, ADR 0066, ADR 0067; single governed execution path; fail-closed STASIS/RBAC/tenant boundaries; SimClock timestamps only.
-[FAILURE_MODES] Read-only tools bypassing quotas/budget/STASIS/provenance, cross-tenant data leakage, raw unredacted BusinessContext PII or untrusted provider text reaching LLM/Tadpole contexts, MCP schema/conformance drift, files > 500 lines.
+[SCOPE_CONTRACT] packages/contracts, packages/economic, packages/governance, apps/server, docs. In scope: design and implement audited saved AOI watches and bounded notifications with explicit severity/urgency/certainty priority, threshold step-up, deduplication, cooldown, acknowledgement, expiry/cancellation, and restoration of preempted lower-priority information; every write records M1 audit intent/outcome and enforces real M2 approval where required, while audio and each external delivery channel require separate per-tenant authorization. Out of scope: live external webhook/SMS/email network delivery without explicit tenant authorization or Phase 14 release artifacts.
+[PERFORMANCE_THRESHOLD] 100% unit, property, and HTTP route tests green; watch evaluation and bounded notification queue processing < 10ms p95; ADG, architectural-drift (0 files > 500 lines), official MCP conformance, and bundle-budget checks clean.
+[ARCHITECTURE_MODE] PLAN.md §2, §3, §4, §6, §10 Task 13.4; ADR 0031, ADR 0041, ADR 0042, ADR 0044, ADR 0066, ADR 0067, ADR 0068; Governance SQLite Schema v9 migration; strict tenant isolation; SimClock timestamps only; fail-closed STASIS and channel authorization.
+[FAILURE_MODES] Unbounded notification floods, duplicate/un-cooled alerts, silent loss of preempted lower-priority alerts, unapproved mutating writes, unauthorized audio/external delivery channel activation, cross-tenant watch visibility, files > 500 lines.
 ```
 
 ### Phase 9 — Economic R1: market and business footprint
@@ -2010,7 +2010,7 @@ the ADR, record DOC_BLOCKER with the exact missing facts and stop before impleme
 
 - [x] 13.1 Persist versioned BusinessContext only after Phase 7, with migrations, encryption decision, tenant ownership, retention, backup, export, and verified deletion.
 - [x] 13.2 Produce immutable evidence bundles/analysis receipts with source IDs, vintages, variable dictionary, scoring config, code revision, and intent ID.
-- [ ] 13.3 Add read-only Tadpole economic tools that still enforce identity, quotas, budget, provenance, and untrusted-content handling.
+- [x] 13.3 Add read-only Tadpole economic tools that still enforce identity, quotas, budget, provenance, and untrusted-content handling.
 - [ ] 13.4 Add audited saved AOI watches and bounded notifications with explicit severity/
   urgency/certainty priority, threshold step-up, deduplication, cooldown, acknowledgement,
   expiry/cancellation, and restoration of preempted lower-priority information; every write
@@ -2030,11 +2030,19 @@ the ADR, record DOC_BLOCKER with the exact missing facts and stop before impleme
 
 ### Post-Phase-13 Upstream Candidate Backlog (Deferred — Requires 4-Pillar Authorization)
 
-Tracked candidates reviewed from upstream `DDS-Solutions/gods-eye-view` (`10a788d`) for potential post-Phase-13 evaluation (commercial-license and §12 compliance checks mandatory before implementation):
+Tracked candidates reviewed and codebase-aligned against upstream `DDS-Solutions/gods-eye-view` (`753877c`, superseding prior `10a788d` snapshot; commercial-license, `pinned-fetch`, ADR 0031 tenancy, and §12 compliance checks mandatory before implementation):
 
-- **Layers & Weather:** Rail (`#1675`, 30 keyless GTFS-RT feeds + opt-in pack cache), News (`#1593`, GDELT 2.0 Events / optional capped WorldNewsAPI with strict state labels), Wildlife Sightings (`#1591`, iNaturalist/Acartia UTFGrid + daily rate pacing), Shipwrecks (`#1583`, EMODnet CC BY 4.0 / Wikidata CC0), NOAA GFS + ECMWF IFS wind, NOAA nowCOAST radar/clouds/lightning (`#1665`), and 6 satellite classes (`#1558`).
-- **UX & Replay:** Unified world clock timeline (`#1512`), typed AI chat sharing the governed voice tool executor (`#1507`), Scene v5 anchor/data-pack support, and deterministic globe capture helpers.
-- **Excluded without Explicit Human ADR:** ALPR camera datasets (§12 ethics line), NonCommercial-licensed bundled event packs, and reading external CLI OAuth credential stores.
+- **Phase 14 Hardening Alignment (codebase-verified gaps in earlier phases):**
+  - Harden `packages/core/src/sceneSerializer.ts` (`deserializeScene`) with pre-parse UTF-8 byte caps, nesting depth bounds, visited-value caps, and prototype-key rejection (matching Tasks 13.1/13.2 and upstream `SCENE-DOCUMENT.md`) plus click-to-arm consent so deep links or stale tool results (`> 5 min`) never auto-trigger billable provider loads (`PLAN.md §2 Rule 9`, Task 14.3).
+  - Emit `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'` on server routes unless explicitly allowlisted, reject computed `import()` / `require()` in `scripts/architectural-drift.mjs`, and add a Node.js `>= 24.22.1` security-patch check (`CVE-2026-111497`) to `packages/cli/src/commands/doctor.ts` (Task 14.2).
+- **Layers, Weather & Declarative Data Library:**
+  - Declarative zero-JS Data Library manifests (`dataset` GeoJSON/CSV/ArcGIS/GeoParquet/grid, `tiles` XYZ/WMS, `pack`) with live-only hosting, permanent non-reusable ledger IDs, license/attribution review dates, and CI parity checks — adapted strictly through server-side `pinned-fetch`, `DataProvenance`, and tenant Layer Access terms approval (never browser-direct fetch).
+  - Rail (`#1675`, 30 keyless GTFS-RT feeds + opt-in pack cache), News (`#1593`, GDELT 2.0 Events / optional capped WorldNewsAPI with strict state labels), Wildlife Sightings (`#1591`, iNaturalist/Acartia UTFGrid + daily rate pacing), Shipwrecks (`#1583`, EMODnet CC BY 4.0 / Wikidata CC0), NOAA GFS + ECMWF IFS wind, NOAA nowCOAST radar/clouds/lightning (`#1665`), and 6 satellite classes (`#1558`).
+- **Rendering, Voice, UX & Replay:**
+  - Adaptive per-owner render pacing (3–60 Hz motion-driven cadence), incremental trail polyline appends (`#2174`), Smart Layers heap-budget retirement (`300 MB / 130 MB` with `releaseMemory()` and `'smart'` vs `'user'` origin separation), touch-device auto MSAA-off (`#2623`), and mip-safe trilinear icon-atlas filtering (`#2624`) inside `packages/cesium-kit` + `packages/core`.
+  - Voice/chat resilience extending `packages/core/src/voiceMachine.ts`: ordered sequential multi-tool turns with per-step timeout and step-limit graceful finish (`#2066`, `#2598`), session generation tokens preventing stale reconnect callbacks, automatic Radio ducking, and a negotiated-model live cost meter.
+  - Unified world clock timeline (`#1512`), verified element-ID + administrative-level geocoding if free-text lookup is added (`#2130`, `#2134`, `#2136`), interactive MCP App globe panel strictly behind ADR 0031 OAuth/RBAC/tenant auth, Scene v5 anchor/data-pack support, and deterministic globe capture helpers.
+- **Excluded without Explicit Human ADR:** ALPR camera datasets (§12 ethics line), NonCommercial-licensed bundled event packs (e.g., Nepal flood pack), personal-use-only client keys without commercial terms approval, and reading external CLI OAuth credential stores (e.g., `~/.codex/auth.json`).
 
 ---
 
@@ -4797,6 +4805,24 @@ No later task is authorized merely because it appears in this plan.
   - Quality, architecture, docs, bundle & MCP gates: Biome check `0` errors across 516 files; `pnpm architecture:check` `0` large files (> 500 lines), `0` bounded follow-ups; `pnpm check:budgets` PASS (`Total JS Gzip: 1287.32 KB <= 3600 KB`); `pnpm test:mcp:official` PASS (Inspector 2.20.0 + Conformance 0.2.0, 13 tools, 0 schema errors); `pnpm gev doctor` PASS (`Schema v8 ready`); `pnpm docs:check` & `pnpm docs:test` (17/17) PASS after `MASTER_PLAN_V3.md` synchronization.
 - **Plan Advancement:** Task 13.2 complete (`[x] 13.2`). Advanced to `CURRENT_PHASE=13`, `NEXT_TASK=13.3`, `NEXT_TASK_STATUS=READY`.
 - **Recommended new-chat instruction:** `Resume PLAN.md at NEXT_TASK 13.3. Authorize the embedded 4-Pillar brief exactly; do not advance into later tasks.`
+
+### Task 13.3 Implementation & Verification Checkpoint — 2026-12-22
+
+- **Branch:** `codex/task-13.3-tadpole-economic-tools` (branched from `main` at `c067d78`)
+- **Scope:** Implemented four strictly read-only Tadpole economic operator tools (`list_business_contexts`, `list_evidence_receipts`, `verify_evidence_receipt`, `trace_evidence_claim`) routed through the single shared `GovernedToolExecutor` pipeline across stdio MCP and authenticated HTTP MCP (`2026-07-28`), enforcing identity/tenant isolation, OAuth + Tadpole `CapToken` scope intersection, per-tenant UTC daily read quotas (`SimClock`), global/tenant budget caps, global/tenant STASIS (`423`), economic kill-switch, mandatory validated `DataProvenance`, zero SMB PII exposure, and ADR 0054 prompt-injection neutralization; also refreshed the codebase-aligned upstream `DDS-Solutions/gods-eye-view` (`753877c`) backlog in §10 adhering to PLAN.md §2, §3, §4, §6, §10 Task 13.3, and ADRs 0031, 0032, 0038, 0050, 0053, 0054, 0066, 0067, and 0068.
+- **Artifacts produced & updated:**
+  - `packages/contracts/src/tadpoleEconomicToolSchemas.ts`, `packages/contracts/src/toolSchemas.ts`, `packages/contracts/src/toolRegistry.ts`, `packages/contracts/src/toolSurfaces.ts`, `packages/contracts/src/mcpPresentation.ts`, & `packages/contracts/src/index.ts`: Added strict read-only Zod input/output schemas, quota snapshot contract, registry entries (`is_mutating: false`, `readOnlyHint: true`, required scope `read.telemetry`), MCP surface projection, and presentation hints.
+  - `packages/ops-mcp/src/context.ts`, `packages/ops-mcp/src/economicToolGovernance.ts`, `packages/ops-mcp/src/tadpoleEconomicTools.ts`, `packages/ops-mcp/src/tools.ts`, `packages/ops-mcp/src/index.ts`, & `packages/ops-mcp/package.json`: Added per-tenant `SimClock` daily read quota metering (`consumeDailyBudget`), non-exhausted budget guard, validated governance read provenance, metadata-only BusinessContext listing, immutable receipt listing/verification, and prompt-injection-neutralized claim tracing.
+  - `packages/ops-mcp/test/tadpoleEconomicTools.test.ts`, `packages/ops-mcp/test/tadpoleEconomicPerformance.test.ts`, `packages/ops-mcp/test/httpAdapter.test.ts`, & `packages/ops-mcp/test/executorParity.test.ts`: Verified tenant isolation, zero SMB PII exposure, scope enforcement, quota exhaustion & next-day `SimClock` reset, STASIS/kill-switch denial, `fast-check` adversarial prompt-injection neutralization, and isolated `< 10ms p95` dispatch (`p95=2.522ms`, N=60x4).
+  - `apps/server/test/tadpoleEconomicMcpParity.test.ts`, `apps/server/test/mcpHttp.test.ts`, `apps/server/test/mcpAuthorization.test.ts`, `scripts/run-mcp-conformance.mjs`, & `package.json`: Verified HTTP/stdio MCP parity with Tadpole `CapToken` + `TadpoleConnectionLifecycle` scope narrowing, cross-tenant denial, STASIS `423`, M1 audit chain integrity, isolated `test:performance` wiring, and 17-tool official MCP conformance.
+  - `packages/contracts/test/mcpPresentation.test.ts`, `packages/contracts/test/tools.test.ts`, & `packages/contracts/test/toolSurfaces.test.ts`: Updated canonical tool-registry projection tests for the 17 MCP tools.
+  - `docs/adr/0068-read-only-tadpole-economic-tools.md`, `docs/adr/INDEX.md`, & `RUNBOOK.md` (§30): Accepted ADR 0068 and documented operational controls.
+- **Verification Evidence & Performance:**
+  - Uncached build, typecheck, and unit/property tests: `@gev/contracts` 28 files / 207 tests; `@gev/ops-mcp` 12 files / 77 tests; `@gev/server` 39 files / 323 tests; all workspace packages passing (`pnpm turbo run build typecheck test --force --concurrency=2`).
+  - Performance & allocation gates (`pnpm test:performance && pnpm test:allocations`): Task 13.3 isolated read-only MCP dispatch `p95=2.522ms` (N=60x4, threshold `< 10ms`); allocation gate `perIter=30.1B` (max `24576B`).
+  - Quality, architecture, docs, bundle & MCP gates: Biome check `0` errors across 521 files; `pnpm architecture:check` `0` large files (> 500 lines), `0` bounded follow-ups; `pnpm check:budgets` PASS (`Total JS Gzip: 1287.83 KB <= 3600 KB`); `pnpm test:mcp:official` PASS (Inspector 2.20.0 + Conformance 0.2.0, **17 tools, 0 schema errors**); `pnpm gev doctor` PASS (`Schema v8 ready`); `pnpm docs:check` & `pnpm docs:test` (17/17) PASS after `MASTER_PLAN_V3.md` synchronization.
+- **Plan Advancement:** Task 13.3 complete (`[x] 13.3`). Advanced to `CURRENT_PHASE=13`, `NEXT_TASK=13.4`, `NEXT_TASK_STATUS=READY`.
+- **Recommended new-chat instruction:** `Resume PLAN.md at NEXT_TASK 13.4. Authorize the embedded 4-Pillar brief exactly; do not advance into later tasks.`
 
 No later task is authorized merely because it appears in this plan.
 

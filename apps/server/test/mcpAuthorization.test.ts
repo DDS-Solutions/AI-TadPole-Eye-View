@@ -198,6 +198,10 @@ describe('scoped MCP HTTP authorization', () => {
       'compare_locations',
       'analyze_workforce_context',
       'assess_site_risk',
+      'list_business_contexts',
+      'list_evidence_receipts',
+      'verify_evidence_receipt',
+      'trace_evidence_claim',
     ]);
     expect(auditTools.map((tool) => tool.name)).toEqual(['tail_logs']);
 

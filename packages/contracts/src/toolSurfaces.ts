@@ -34,6 +34,10 @@ export const TOOL_SURFACES: Readonly<Record<OperatorToolName, SurfacePolicy>> = 
   compare_locations: voiceOff,
   analyze_workforce_context: voiceOff,
   assess_site_risk: voiceOff,
+  list_business_contexts: voiceOff,
+  list_evidence_receipts: voiceOff,
+  verify_evidence_receipt: voiceOff,
+  trace_evidence_claim: voiceOff,
 });
 
 function validateSurface(surface: string): asserts surface is ToolSurface {

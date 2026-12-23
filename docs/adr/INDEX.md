@@ -58,4 +58,5 @@ This directory records all significant architectural and structural decisions ma
 | [0065](./0065-dot-bts-accessibility-and-site-risk-screening-architecture.md) | DOT/BTS Transportation Accessibility Adapter and Pure Site-Risk Screening Engine | Accepted | 2026-11-12 |
 | [0066](./0066-business-context-encrypted-persistence-architecture.md) | Encrypted, Versioned, Tenant-Isolated BusinessContext Persistence | Accepted | 2026-11-27 |
 | [0067](./0067-immutable-evidence-bundles-and-analysis-receipts.md) | Immutable Evidence Bundles and Analysis Receipts | Accepted | 2026-12-22 |
+| [0068](./0068-read-only-tadpole-economic-tools.md) | Read-Only Tadpole Economic Operator Tools | Accepted | 2026-12-22 |
 
