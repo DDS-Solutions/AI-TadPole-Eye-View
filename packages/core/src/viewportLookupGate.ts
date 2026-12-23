@@ -19,10 +19,7 @@ export interface ViewportRefreshThresholds {
 }
 
 export type ViewportRefreshReason =
-  | 'initial_lookup'
-  | 'viewport_panned'
-  | 'altitude_changed'
-  | 'within_reuse_window';
+  'initial_lookup' | 'viewport_panned' | 'altitude_changed' | 'within_reuse_window';
 
 export interface ViewportRefreshDecision {
   readonly shouldRefresh: boolean;

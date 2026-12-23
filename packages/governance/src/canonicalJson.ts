@@ -1,10 +1,5 @@
 export type CanonicalJson =
-  | null
-  | boolean
-  | number
-  | string
-  | CanonicalJson[]
-  | CanonicalJsonObject;
+  null | boolean | number | string | CanonicalJson[] | CanonicalJsonObject;
 
 export interface CanonicalJsonObject {
   [key: string]: CanonicalJson;

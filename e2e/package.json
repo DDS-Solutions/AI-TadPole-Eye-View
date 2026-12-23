@@ -10,6 +10,6 @@
   "devDependencies": {
     "@gev/cesium-kit": "workspace:*",
     "@gev/contracts": "workspace:*",
-    "@playwright/test": "^1.65.1"
+    "@playwright/test": "^1.66.1"
   }
 }

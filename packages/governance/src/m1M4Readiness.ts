@@ -6,11 +6,7 @@ import type { GovernanceRuntimeContext } from './runtimeContext.js';
 import { LocalM2ApprovalDemoGate, SignedApprovalGate } from './signedApproval.js';
 
 export type M2GateKind =
-  | 'signed_approval_gate'
-  | 'prompt_gate'
-  | 'demo_gate'
-  | 'unavailable_gate'
-  | 'custom_gate';
+  'signed_approval_gate' | 'prompt_gate' | 'demo_gate' | 'unavailable_gate' | 'custom_gate';
 
 export interface M1ToM3ReadinessReport {
   ready: boolean;

@@ -1,11 +1,7 @@
 import type { EconomicGeography } from '@gev/contracts';
 
 export type MarketInspectorTabId =
-  | 'market'
-  | 'competition'
-  | 'comparison'
-  | 'workforce'
-  | 'site-risk';
+  'market' | 'competition' | 'comparison' | 'workforce' | 'site-risk';
 
 export const GEOGRAPHY_PRESETS: Array<{ id: string; label: string; geo: EconomicGeography }> = [
   {

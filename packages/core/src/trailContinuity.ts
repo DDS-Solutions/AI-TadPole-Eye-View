@@ -15,10 +15,7 @@ export interface TrailFix {
 }
 
 export type TrailBreakReason =
-  | 'non_advancing_time'
-  | 'null_altitude'
-  | 'gap_exceeded'
-  | 'excessive_speed';
+  'non_advancing_time' | 'null_altitude' | 'gap_exceeded' | 'excessive_speed';
 
 export interface TrailContinuityOptions {
   readonly maxGapMs?: number;
