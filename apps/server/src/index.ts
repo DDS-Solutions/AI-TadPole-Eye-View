@@ -300,6 +300,7 @@ export function createApp(options: CreateAppOptions = {}) {
       budgetGovernor,
       budgetLedger,
       businessContextStore: governanceContext.businessContextStore,
+      evidenceReceiptStore: governanceContext.evidenceReceiptStore,
       rateLimiter,
       resolveClientId,
       isProviderEnabled: options.isProviderEnabled,

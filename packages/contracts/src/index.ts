@@ -27,6 +27,7 @@ export * from './identity.js';
 export * from './layerAccessAdmin.js';
 export * from './economic.js';
 export * from './businessContextPersistence.js';
+export * from './evidenceReceipt.js';
 export * from './economicPrompt.js';
 export * from './censusAcs.js';
 export * from './censusCbpZbp.js';

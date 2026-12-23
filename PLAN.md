@@ -3,7 +3,7 @@
 **Organization:** DDS-Solutions
 **Plan version:** 3.0
 **Verified against repository:** 2026-09-26
-**Status:** IN PROGRESS — Phase 13: Task 13.1 complete; task 13.2 ready
+**Status:** IN PROGRESS — Phase 13: Task 13.2 complete; task 13.3 ready
 **Canonical working copy:** `PLAN.md`
 **Synchronized named copy:** `MASTER_PLAN_V3.md`
 **File-size exception:** ADR 0030 permits this synchronized master-plan pair to exceed 500 lines so the resume protocol, tracker, and evidence remain one atomic source.
@@ -20,11 +20,11 @@ This plan replaces the inaccurate implementation assumptions in V2. “Complete�
 ```text
 PLAN_VERSION=3.0
 CURRENT_PHASE=13
-NEXT_TASK=13.2
+NEXT_TASK=13.3
 NEXT_TASK_STATUS=READY
 OQ1_POLICY_STATUS=ACCEPTED_LOCAL_ONLY
 TADPOLE_CLIENT_FIX_EVIDENCE=SATISFIED
-LAST_VERIFIED_UTC=2026-11-27
+LAST_VERIFIED_UTC=2026-12-22
 STASIS_OBSERVABILITY=DURABLE_SHARED_SQLITE_WITH_OFFLINE_SNAPSHOT_CAVEAT
 IMPLEMENTATION_STARTED=YES
 ```
@@ -1967,13 +1967,13 @@ the ADR, record DOC_BLOCKER with the exact missing facts and stop before impleme
 - [x] 8.5 Add content/instruction separation and prompt-injection tests before any provider/economic text enters an LLM/Tadpole context.
 - [x] 8 exit: suppressed/unavailable/stale cases validate; provenance is required; no persistence or live calls; ADG and affected gates pass.
 
-#### Ready-to-authorize 4-Pillar brief for NEXT_TASK 13.2
+#### Ready-to-authorize 4-Pillar brief for NEXT_TASK 13.3
 
 ```text
-[SCOPE_CONTRACT] packages/contracts, packages/economic, packages/governance, apps/server, docs. In scope: design and implement immutable, tenant-isolated evidence bundles and analysis receipts recording source IDs, vintages, variable dictionary versions, scoring config, code revision, and M1 audit intent ID with cryptographic SHA-256 chain/receipt verification and claim-to-source tracing. Out of scope: live external API queries, untrusted content ingestion bypass, or Phase 14 release artifacts.
-[PERFORMANCE_THRESHOLD] 100% unit and property tests green; receipt generation and verification < 10ms p95; ADG, architectural-drift (0 files > 500 lines), and bundle-budget checks clean.
-[ARCHITECTURE_MODE] PLAN.md §2, §3, §4, §10 Task 13.2; ADR 0035, ADR 0044, ADR 0052, ADR 0058, ADR 0066; immutable append-only SQLite receipt storage; strict tenant isolation; SimClock timestamps only.
-[FAILURE_MODES] Mutable or overwritable receipts, missing source/vintage/intent-ID provenance links, cross-tenant receipt access, coerced suppressed/unavailable signals inside evidence bundles, files > 500 lines.
+[SCOPE_CONTRACT] packages/contracts, packages/ops-mcp, apps/server, docs. In scope: add read-only Tadpole economic operator tools (including BusinessContext metadata inspection, immutable evidence receipt lookup/verification/claim tracing, and governed economic read summaries) routed through the shared governed tool pipeline with strict identity/tenant isolation, capability scope intersection, per-tenant quota/rate limits, budget governance, required provenance, and untrusted-content/prompt-injection defenses. Out of scope: mutating Tadpole economic writes, live external API calls, or saved AOI watch notifications (Task 13.4).
+[PERFORMANCE_THRESHOLD] 100% unit, property, prompt-injection, and HTTP/stdio MCP parity tests green; governed tool dispatch < 10ms p95; official MCP conformance & inspector gate (0 schema errors), ADG, architectural-drift (0 files > 500 lines), and bundle-budget checks clean.
+[ARCHITECTURE_MODE] PLAN.md §2, §3, §4, §6, §10 Task 13.3; ADR 0031, ADR 0032, ADR 0038, ADR 0050, ADR 0053, ADR 0054, ADR 0066, ADR 0067; single governed execution path; fail-closed STASIS/RBAC/tenant boundaries; SimClock timestamps only.
+[FAILURE_MODES] Read-only tools bypassing quotas/budget/STASIS/provenance, cross-tenant data leakage, raw unredacted BusinessContext PII or untrusted provider text reaching LLM/Tadpole contexts, MCP schema/conformance drift, files > 500 lines.
 ```
 
 ### Phase 9 — Economic R1: market and business footprint
@@ -2009,7 +2009,7 @@ the ADR, record DOC_BLOCKER with the exact missing facts and stop before impleme
 ### Phase 13 — Economic R4: governed SMB digital twin
 
 - [x] 13.1 Persist versioned BusinessContext only after Phase 7, with migrations, encryption decision, tenant ownership, retention, backup, export, and verified deletion.
-- [ ] 13.2 Produce immutable evidence bundles/analysis receipts with source IDs, vintages, variable dictionary, scoring config, code revision, and intent ID.
+- [x] 13.2 Produce immutable evidence bundles/analysis receipts with source IDs, vintages, variable dictionary, scoring config, code revision, and intent ID.
 - [ ] 13.3 Add read-only Tadpole economic tools that still enforce identity, quotas, budget, provenance, and untrusted-content handling.
 - [ ] 13.4 Add audited saved AOI watches and bounded notifications with explicit severity/
   urgency/certainty priority, threshold step-up, deduplication, cooldown, acknowledgement,
@@ -4777,6 +4777,26 @@ No later task is authorized merely because it appears in this plan.
   - Quality, architecture, docs & MCP gates: Biome check `0` errors across 504 files; `pnpm architecture:check` `0` large files (> 500 lines); `pnpm check:budgets` PASS; `pnpm docs:check` & `pnpm docs:test` (17/17) PASS; `pnpm test:mcp:official` PASS (13 tools, 0 schema errors); `pnpm gev doctor` PASS (`Schema v7 ready`).
 - **Plan Advancement:** Task 13.1 complete (`[x] 13.1`). Advanced to `CURRENT_PHASE=13`, `NEXT_TASK=13.2`, `NEXT_TASK_STATUS=READY`.
 - **Recommended new-chat instruction:** `Resume PLAN.md at NEXT_TASK 13.2. Authorize the embedded 4-Pillar brief exactly; do not advance into later tasks.`
+
+### Task 13.2 Implementation & Verification Checkpoint — 2026-12-22
+
+- **Branch:** `codex/task-13.2-evidence-bundles-receipts` (branched from `main` at `28aa2ca`)
+- **Scope:** Implemented immutable, tenant-isolated evidence bundles and analysis receipts recording source IDs, observation vintages, variable dictionary versions, scoring configurations, code revisions, and M1 `audit.intent` IDs with Governance SQLite Schema v8 append-only triggers, tenant-scoped SHA-256 hash chaining, fail-closed tamper detection, zero-coercion claim-to-source tracing, and protected `/api/economic/receipts*` REST endpoints adhering to PLAN.md §2, §3, §4, §10 Task 13.2, and ADRs 0035, 0044, 0052, 0058, 0066, and 0067.
+- **Artifacts produced & updated:**
+  - `packages/contracts/src/evidenceReceipt.ts` & `packages/contracts/src/index.ts`: Added strict Zod contracts (`ImmutableAnalysisReceiptSchema`, `AnalysisReceiptCreateRequestSchema`, `ClaimTraceLinkSchema`, `SourceVintageRecordSchema`, `VariableDictionaryVersionRefSchema`, `ScoringConfigSnapshotSchema`, `CodeRevisionMetadataSchema`, `AnalysisReceiptSummarySchema`, `AnalysisReceiptVerificationResultSchema`, `TenantReceiptChainVerificationResultSchema`, `ClaimTraceResolutionSchema`) enforcing zero-coercion of suppressed/unavailable signals and claim-to-evidence referential integrity at the boundary.
+  - `packages/contracts/test/evidenceReceiptContracts.test.ts`: Verified compliant receipts, zero-coercion rejection on suppressed/unavailable claims, broken claim/tenant reference rejection, and 256 KiB / prototype-key pre-parse guards (4/4 passed).
+  - `packages/economic/src/evidenceReceiptBuilder.ts` & `packages/economic/src/index.ts`: Added pure zero-I/O source/vintage extraction (`extractSourceVintagesFromBundle`), deterministic non-coerced claim derivation (`deriveClaimTraceLinks`), claim-to-source validation (`validateClaimToSourceTrace`), resolution (`resolveClaimToSource`), signal-state counters, dictionary reference helpers, and M1 audit redaction (`redactReceiptForAudit`).
+  - `packages/economic/test/evidenceReceiptBuilder.test.ts`: Unit and `fast-check` property tests proving zero numeric coercion across randomized mixed-status bundles, exact claim-to-source resolution, and audit redaction (2/2 passed).
+  - `packages/governance/src/evidenceReceiptMigration.ts`, `packages/governance/src/evidenceReceiptHash.ts`, `packages/governance/src/evidenceReceiptQueries.ts`, `packages/governance/src/evidenceReceiptStore.ts`, `packages/governance/src/governanceDb.ts`, `packages/governance/src/runtimeContext.ts`, & `packages/governance/src/index.ts`: Added Governance Schema v8 migration (`governance_analysis_receipts` with `BEFORE UPDATE` and `BEFORE DELETE` immutability triggers), tenant-bound SHA-256 chain hashing and integrity verification, `SqliteEvidenceReceiptStore`, and runtime composition.
+  - `packages/governance/test/evidenceReceiptStore.test.ts`, `packages/governance/test/evidenceReceiptPerformance.test.ts`, & `packages/governance/test/durableGovernance.test.ts`: Verified Schema v8 migration, append-only SQLite triggers, duplicate rejection, cross-tenant isolation, SHA-256 chain verification, fail-closed post-write SQLite tamper detection, M1 audit chain integrity, and isolated `< 10ms p95` performance (`generate p95=1.416ms`, `verify+trace p95=1.222ms`, N=60).
+  - `apps/server/src/routes/evidenceReceiptRoutes.ts`, `apps/server/src/routes/economic.ts`, `apps/server/src/index.ts`, `apps/server/test/evidenceReceiptRoutes.test.ts`, & `apps/server/test/auditIntegrity.test.ts`: Mounted `/api/economic/receipts*` behind `opsAuth`, tenant isolation, RBAC (`ai_copilot` read-only), kill-switch, STASIS 423, per-tenant rate limits, 256 KiB payload cap (413), explicit `405 RECEIPT_IMMUTABLE` on `PUT`/`PATCH`/`DELETE`, `409` tamper verification reporting, and paired M1 `audit.intent`/`audit.outcome` logging.
+  - `docs/adr/0067-immutable-evidence-bundles-and-analysis-receipts.md`, `docs/adr/INDEX.md`, & `RUNBOOK.md` (§29): Accepted ADR 0067 and documented operational verification procedures.
+- **Verification Evidence & Performance:**
+  - Uncached build, typecheck, and unit/property tests (`pnpm turbo run build typecheck test --force --concurrency=2`): 33/33 tasks passed (`@gev/contracts` 28 files / 203 tests; `@gev/economic` 24 files; `@gev/governance` 19 files; `@gev/server` 38 files; `@gev/providers` 23 files; `@gev/core` 15 files; `@gev/ops-mcp` 11 files; `@gev/cli` 5 files; `@gev/cesium-kit` 5 files; `@gev/security` 4 files; `@gev/web` 2 files).
+  - Performance & allocation gates (`pnpm test:performance && pnpm test:allocations`): Task 13.2 `generate p95=1.416ms`, `verify+trace p95=1.222ms` (threshold `< 10ms`); Task 13.1 `roundTrip p95=0.924ms`, `export p95=0.793ms`; Task 12.1 `p95=0.219ms`; Task 12.2 `p95=3.990ms`; allocation gate `perIter=30.1B` (max `24576B`).
+  - Quality, architecture, docs, bundle & MCP gates: Biome check `0` errors across 516 files; `pnpm architecture:check` `0` large files (> 500 lines), `0` bounded follow-ups; `pnpm check:budgets` PASS (`Total JS Gzip: 1287.32 KB <= 3600 KB`); `pnpm test:mcp:official` PASS (Inspector 2.20.0 + Conformance 0.2.0, 13 tools, 0 schema errors); `pnpm gev doctor` PASS (`Schema v8 ready`); `pnpm docs:check` & `pnpm docs:test` (17/17) PASS after `MASTER_PLAN_V3.md` synchronization.
+- **Plan Advancement:** Task 13.2 complete (`[x] 13.2`). Advanced to `CURRENT_PHASE=13`, `NEXT_TASK=13.3`, `NEXT_TASK_STATUS=READY`.
+- **Recommended new-chat instruction:** `Resume PLAN.md at NEXT_TASK 13.3. Authorize the embedded 4-Pillar brief exactly; do not advance into later tasks.`
 
 No later task is authorized merely because it appears in this plan.
 

@@ -6,12 +6,14 @@ import type {
   SqliteAuditSink,
   SqliteBudgetLedger,
   SqliteBusinessContextStore,
+  SqliteEvidenceReceiptStore,
 } from '@gev/governance';
 import { generateBusinessContextPreview, hardenBusinessPreviewWithPromptGuard } from '@gev/ops-mcp';
 import { EconomicFixtureAdapter } from '@gev/providers';
 import { type Context, Hono } from 'hono';
 import type { InMemoryRateLimiter, OpsAuthAdapter } from '../middleware/opsAuth.js';
 import { createBusinessContextRouter } from './businessContextRoutes.js';
+import { createEvidenceReceiptRouter } from './evidenceReceiptRoutes.js';
 import { createMarketAnalysisRouter } from './marketAnalysisRoutes.js';
 import { createSiteRiskRouter } from './siteRiskRoutes.js';
 import { createWorkforceAnalysisRouter } from './workforceAnalysisRoutes.js';
@@ -25,6 +27,7 @@ export interface EconomicRouterOptions {
   budgetGovernor: CapBudgetGovernor;
   budgetLedger?: SqliteBudgetLedger;
   businessContextStore?: SqliteBusinessContextStore;
+  evidenceReceiptStore?: SqliteEvidenceReceiptStore;
   rateLimiter: InMemoryRateLimiter;
   resolveClientId: (context: Context) => string;
   isProviderEnabled?: (providerName: string) => boolean;
@@ -236,6 +239,7 @@ export function createEconomicRouter(options: EconomicRouterOptions): Hono {
   router.route('/', createWorkforceAnalysisRouter(options));
   router.route('/', createSiteRiskRouter(options));
   router.route('/', createBusinessContextRouter(options));
+  router.route('/', createEvidenceReceiptRouter(options));
 
   return router;
 }

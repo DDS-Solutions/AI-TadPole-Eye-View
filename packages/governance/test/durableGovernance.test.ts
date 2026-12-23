@@ -73,6 +73,7 @@ describe('durable shared budget and STASIS state', () => {
       { version: 4 },
       { version: 5 },
       { version: 6 },
+      { version: 7 },
       { version: GOVERNANCE_SCHEMA_VERSION },
     ]);
     db.close();

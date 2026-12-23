@@ -13,13 +13,14 @@
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --exclude test/agentEnvelopePerformance.test.ts --exclude test/businessContextPerformance.test.ts",
-    "test:performance": "vitest run test/agentEnvelopePerformance.test.ts test/businessContextPerformance.test.ts --no-file-parallelism --maxWorkers=1",
+    "test": "vitest run --exclude test/agentEnvelopePerformance.test.ts --exclude test/businessContextPerformance.test.ts --exclude test/evidenceReceiptPerformance.test.ts",
+    "test:performance": "vitest run test/agentEnvelopePerformance.test.ts test/businessContextPerformance.test.ts test/evidenceReceiptPerformance.test.ts --no-file-parallelism --maxWorkers=1",
     "lint": "biome check ."
   },
   "dependencies": {
     "@gev/contracts": "workspace:*",
-    "@gev/core": "workspace:*"
+    "@gev/core": "workspace:*",
+    "@gev/economic": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",

@@ -4,8 +4,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { type SimClock, SystemClock } from '@gev/core';
 import { migrateAuditChain } from './auditChainMigration.js';
 import { migrateBusinessContextPersistence } from './businessContextMigration.js';
+import { migrateEvidenceReceipts } from './evidenceReceiptMigration.js';
 
-export const GOVERNANCE_SCHEMA_VERSION = 7;
+export const GOVERNANCE_SCHEMA_VERSION = 8;
 export const GOVERNANCE_BUSY_TIMEOUT_MS = 5_000;
 
 export interface GovernanceDatabaseOptions {
@@ -300,6 +301,10 @@ export function migrateGovernanceDatabase(db: DatabaseSync, clock: SimClock): vo
 
     if (versionRow.version < 7) {
       migrateBusinessContextPersistence(db, new Date(clock.now()).toISOString());
+    }
+
+    if (versionRow.version < 8) {
+      migrateEvidenceReceipts(db, new Date(clock.now()).toISOString());
     }
 
     db.exec('COMMIT;');
