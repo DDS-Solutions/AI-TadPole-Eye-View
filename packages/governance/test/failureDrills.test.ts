@@ -80,12 +80,11 @@ describe('Task 12.3: Governance & Tadpole Seam Failure Drills', () => {
           payload,
           mode === 'rogue_signer' ? rogueKeys.privateKeyPem : trustedKeys.privateKeyPem
         );
+        const tamperedSignature = `${envelope.signature.startsWith('A') ? 'B' : 'A'}${envelope.signature.slice(1)}`;
         const result = {
           decision: 'approved' as const,
           signed_approval:
-            mode === 'tampered_sig'
-              ? { ...envelope, signature: `A${envelope.signature.slice(1)}` }
-              : envelope,
+            mode === 'tampered_sig' ? { ...envelope, signature: tamperedSignature } : envelope,
         };
         if (mode === 'valid') {
           lastValidResponse = result;

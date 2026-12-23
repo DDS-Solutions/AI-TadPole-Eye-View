@@ -10,9 +10,7 @@ export const HHI_THRESHOLDS = {
 } as const;
 
 export type MarketConcentrationTier =
-  | 'unconcentrated'
-  | 'moderately_concentrated'
-  | 'highly_concentrated';
+  'unconcentrated' | 'moderately_concentrated' | 'highly_concentrated';
 
 export interface HhiResult {
   hhi: number;
