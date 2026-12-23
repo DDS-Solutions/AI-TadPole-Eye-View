@@ -46,6 +46,7 @@ import {
 } from './marketAnalysisTools.js';
 import { handleAnalyzeWorkforceContext } from './workforceAnalysisTools.js';
 import { handleAssessSiteRisk } from './siteRiskTools.js';
+import { registerTadpoleEconomicTools } from './tadpoleEconomicTools.js';
 
 export const MAX_SCENE_BYTES = 1024 * 1024;
 export const MCP_OPERATOR_TOOL_NAMES = toolsForSurface('mcp');
@@ -460,6 +461,7 @@ export function registerOperatorToolHandlers(ctx: OperatorContext): void {
     .register('assess_site_risk', (input, executionContext) =>
       handleAssessSiteRisk(ctx, input, executionContext)
     );
+  registerTadpoleEconomicTools(ctx);
 }
 
 /** Executes through the one core lifecycle; this function performs no governance itself. */

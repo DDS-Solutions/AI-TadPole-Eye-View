@@ -1,6 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import { type BusinessContextPreview, GevEvents, PromptProtectionError } from '@gev/contracts';
+import {
+  type BusinessContextPreview,
+  type DataProvenance,
+  DataProvenanceSchema,
+  GevEvents,
+  PromptProtectionError,
+  type TadpoleEconomicQuotaSnapshot,
+  TenantIdSchema,
+} from '@gev/contracts';
 import type { ToolExecutionContext } from '@gev/core';
+import { consumeDailyBudget, utcDayKey } from '@gev/governance';
 import type { OperatorContext } from './context.js';
 import { evaluatePromptSafety, prepareGovernedPromptContext } from './promptSafety.js';
 
@@ -33,6 +42,92 @@ export function assertEconomicToolAllowed(
     throw new Error('Economic analysis engine is disabled by kill-switch policy');
   }
   return tenantId;
+}
+
+export interface EconomicReadGovernanceDecision {
+  tenantId: string;
+  quota: TadpoleEconomicQuotaSnapshot;
+}
+
+/**
+ * Enforces identity/tenant validation, global & per-tenant STASIS, economic kill-switch,
+ * non-exhausted budget governance, and per-tenant UTC daily read quotas via SimClock.
+ */
+export function enforceEconomicReadGovernance(
+  ctx: OperatorContext,
+  executionContext: ToolExecutionContext,
+  toolLabel: string
+): EconomicReadGovernanceDecision {
+  const tenantId = assertEconomicToolAllowed(ctx, executionContext, toolLabel);
+  if (!TenantIdSchema.safeParse(tenantId).success) {
+    throw new Error(`Invalid tenant identity '${tenantId}' for ${toolLabel}`);
+  }
+
+  const globalState = ctx.budgetGovernor.state();
+  if (globalState.spent_usd >= globalState.cap_usd) {
+    throw new Error(`BUDGET_EXHAUSTED: global budget cap reached before ${toolLabel}`);
+  }
+  const tenantBudget = ctx.budgetLedger.getTenantBudget(tenantId);
+  if (tenantBudget.spent_microusd >= tenantBudget.cap_microusd) {
+    throw new Error(
+      `BUDGET_EXHAUSTED: tenant '${tenantId}' budget cap reached before ${toolLabel}`
+    );
+  }
+
+  const periodDate = utcDayKey(ctx.clock.now());
+  const limit = ctx.economicDailyReadQuota;
+  const previous = ctx.economicReadQuotas.get(tenantId);
+  const consumed = consumeDailyBudget(previous, periodDate, limit, 1);
+  if (!consumed.allowed) {
+    throw new Error(
+      `QUOTA_EXCEEDED: tenant '${tenantId}' daily economic read quota (${limit}) exhausted for ${periodDate}`
+    );
+  }
+  ctx.economicReadQuotas.set(tenantId, consumed.state);
+
+  return {
+    tenantId,
+    quota: {
+      period_date: periodDate,
+      used: consumed.state.count,
+      limit,
+      remaining: consumed.remaining ?? 0,
+    },
+  };
+}
+
+/**
+ * Builds mandatory validated DataProvenance for governance-backed economic read tools.
+ */
+export function createGovernanceReadProvenance(
+  ctx: Pick<OperatorContext, 'clock'>,
+  feedId: string,
+  name: string,
+  mode: 'seed' | 'live' = 'seed'
+): DataProvenance {
+  const iso = ctx.clock.iso();
+  return DataProvenanceSchema.parse({
+    schema_version: 1,
+    source: {
+      provider_id: 'economic-analysis-engine',
+      feed_id: feedId,
+      name,
+      canonical_url: `https://gev.dds-solutions.internal/economic/${feedId}`,
+    },
+    retrieved_at: iso,
+    observation_period: { status: 'available', start: iso, end: iso },
+    vintage: { status: 'available', value: `governance-schema-v8-${utcDayKey(ctx.clock.now())}` },
+    mode,
+    source_mode: mode,
+    license: {
+      id: 'internal-decision-support',
+      name: 'Internal Decision Support Only',
+    },
+    attribution: 'DDS-Solutions Governed Economic Intelligence Store',
+    fixture_id: mode === 'seed' ? 'governance-sqlite-seed-v1' : null,
+    cache: null,
+    freshness: { status: 'fresh', age_seconds: 0, fresh_for_seconds: 300 },
+  });
 }
 
 /**

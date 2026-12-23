@@ -309,7 +309,7 @@ try {
   );
   if (
     !Array.isArray(inspectorTools) ||
-    inspectorTools.length !== 13 ||
+    inspectorTools.length !== 17 ||
     inspectorErrors.length !== 0
   ) {
     throw new Error(

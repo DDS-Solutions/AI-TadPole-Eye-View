@@ -1,7 +1,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { OPERATOR_TOOLS, type OperatorToolName } from '@gev/contracts';
+import {
+  OPERATOR_TOOLS,
+  type OperatorToolName,
+  getAuthorizedOperatorToolNames,
+} from '@gev/contracts';
 import type { McpAuthorizationContext } from '@gev/contracts/mcp-authorization';
 import { getMcpHttpToolDefinitions } from '@gev/contracts/mcp-presentation';
 import { FrozenClock, type ToolExecutionResult } from '@gev/core';
@@ -413,16 +417,7 @@ describe('modern MCP HTTP SDK adapter', () => {
       ((await readJson(authorized)).result as { tools: Array<{ name: string }> }).tools.map(
         (tool) => tool.name
       )
-    ).toEqual([
-      'get_feed_health',
-      'get_budget',
-      'preview_business_context',
-      'analyze_market_context',
-      'analyze_competition',
-      'compare_locations',
-      'analyze_workforce_context',
-      'assess_site_risk',
-    ]);
+    ).toEqual(getAuthorizedOperatorToolNames(['read.telemetry'], MCP_OPERATOR_TOOL_NAMES));
     expect(await readJson(unauthorized)).toMatchObject({ error: { code: -32601 } });
   });
 

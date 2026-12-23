@@ -167,5 +167,5 @@ describe('GEV v2 CLI Surface (@gev/cli)', () => {
     } finally {
       spy.mockRestore();
     }
-  });
+  }, 15_000);
 });

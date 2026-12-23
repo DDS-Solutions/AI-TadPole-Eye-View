@@ -3,6 +3,7 @@ import type { ApprovalGate, ProviderRegistry, SceneState } from '@gev/contracts'
 import { GovernedToolExecutor, type SimClock, SystemClock, getDefaultSceneState } from '@gev/core';
 import {
   type CapBudgetGovernor,
+  type DailyReadBudgetState,
   type GovernanceRuntimeContext,
   type SqliteAuditSink,
   type SqliteBudgetLedger,
@@ -27,6 +28,8 @@ export interface OperatorContext {
   sceneRoot: string;
   sceneState: SceneState;
   tenantSceneStates: Map<string, SceneState>;
+  economicDailyReadQuota: number;
+  economicReadQuotas: Map<string, DailyReadBudgetState>;
 }
 
 export function createOperatorContext(customContext?: Partial<OperatorContext>): OperatorContext {
@@ -72,6 +75,9 @@ export function createOperatorContext(customContext?: Partial<OperatorContext>):
     ),
     sceneState: customContext?.sceneState ?? getDefaultSceneState(clock),
     tenantSceneStates: customContext?.tenantSceneStates ?? new Map<string, SceneState>(),
+    economicDailyReadQuota: customContext?.economicDailyReadQuota ?? 1_000,
+    economicReadQuotas:
+      customContext?.economicReadQuotas ?? new Map<string, DailyReadBudgetState>(),
   };
   registerOperatorToolHandlers(context);
   return context;
