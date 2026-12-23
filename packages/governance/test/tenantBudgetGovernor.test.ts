@@ -171,6 +171,62 @@ describe('Tenant Budget Governor & Ledger Isolation', () => {
     governor.close();
   });
 
+  it('H-02: blocks tenant STASIS resume while unresolved IN_DOUBT operations remain for that tenant', () => {
+    const clock = new FrozenClock(1_700_000_000_000);
+    const ledger = new SqliteBudgetLedger({ dbPath: ':memory:', clock });
+    try {
+      ledger.setTenantCap('tenant-stuck', 10_000_000);
+      const opId = crypto.randomUUID();
+      const res = ledger.reserve(reservation(clock, 'tenant-stuck', 1.0, opId));
+      expect(res.kind).toBe('reserved');
+      if (res.kind !== 'reserved') return;
+      const exec = ledger.startExecution(opId, res.operation.request_fingerprint);
+      ledger.markInDoubt({
+        operation_id: exec.operation_id,
+        request_fingerprint: exec.request_fingerprint,
+        reason: 'upstream_timeout',
+        audit_outcome: {
+          kind: GevEvents.AuditOutcome,
+          intent_id: exec.operation_id,
+          ts: clock.iso(),
+          status: 'error',
+          error: 'timeout',
+          duration_ms: 5000,
+        },
+      });
+
+      expect(ledger.getTenantBudget('tenant-stuck').stasis_active).toBe(1);
+      expect(() => ledger.resumeTenant('tenant-stuck', 'human')).toThrow(/unresolved IN_DOUBT/i);
+
+      ledger.reconcile(
+        {
+          operation_id: exec.operation_id,
+          resolution: 'settled',
+          actual_usd: 1.0,
+          evidence: {
+            kind: 'operator_attestation',
+            reference: 'reconcile-ticket-1',
+            summary: 'Confirmed charged by provider statement',
+          },
+          audit_intent: {
+            kind: GevEvents.AuditIntent,
+            id: crypto.randomUUID(),
+            ts: clock.iso(),
+            actor: 'human',
+            action: 'budget.reconcile',
+            target: exec.operation_id,
+            task_ref: 'h02-reconcile-test',
+          },
+        },
+        'human'
+      );
+      ledger.resumeTenant('tenant-stuck', 'human');
+      expect(ledger.getTenantBudget('tenant-stuck').stasis_active).toBe(0);
+    } finally {
+      ledger.close();
+    }
+  });
+
   it('PROPERTY TEST: concurrent tenant requests settle idempotently with zero negative remaining balances and zero ledger drift', () => {
     fc.assert(
       fc.property(

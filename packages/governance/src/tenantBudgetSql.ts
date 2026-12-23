@@ -115,7 +115,30 @@ export function setTenantBudgetCap(
   });
 }
 
-/** Clears tenant STASIS when authorized by a human operator. */
+/** Counts unresolved IN_DOUBT ledger operations scoped to a single tenant. */
+export function countTenantInDoubtOperations(db: DatabaseSync, tenantId: string): number {
+  const row = db
+    .prepare(
+      `SELECT COUNT(*) AS count FROM governance_budget_operations WHERE tenant_id = ? AND state = 'IN_DOUBT'`
+    )
+    .get(tenantId) as { count: number };
+  return row.count;
+}
+
+/** Clears a tenant's STASIS flag after verifying zero unresolved IN_DOUBT operations. */
+export function clearTenantStasisRow(db: DatabaseSync, tenantId: string, resumedBy: string): void {
+  const inDoubt = countTenantInDoubtOperations(db, tenantId);
+  if (inDoubt > 0) {
+    throw new Error(
+      `Cannot resume tenant '${tenantId}' STASIS while ${inDoubt} unresolved IN_DOUBT operation(s) remain`
+    );
+  }
+  db.prepare(
+    'UPDATE governance_tenant_budgets SET stasis_active = 0, resumed_by = ?, stasis_message = NULL, revision = revision + 1 WHERE tenant_id = ?'
+  ).run(resumedBy, tenantId);
+}
+
+/** Clears tenant STASIS when authorized by a human operator and no IN_DOUBT operations remain. */
 export function resumeTenantBudget(
   db: DatabaseSync,
   clock: SimClock,
@@ -128,6 +151,12 @@ export function resumeTenantBudget(
   }
   withImmediateTransaction(db, () => {
     ensureTenantBudgetRow(db, clock, tenantId, readRequiredRow);
+    const inDoubtCount = countTenantInDoubtOperations(db, tenantId);
+    if (inDoubtCount > 0) {
+      throw new Error(
+        `Cannot resume tenant '${tenantId}' STASIS while ${inDoubtCount} unresolved IN_DOUBT operation(s) remain`
+      );
+    }
     db.prepare(`
         UPDATE governance_tenant_budgets
         SET stasis_active = 0,

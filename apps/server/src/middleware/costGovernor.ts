@@ -115,6 +115,27 @@ export class CostGovernor {
         const authHeader = c.req.header('Authorization');
         const requestedTenant = c.req.header('X-GEV-Tenant');
         const decision = await this.auth.authenticate(authHeader, requestedTenant);
+        if (decision.kind === 'denied') {
+          const isAnonymousLocalSeedRead =
+            decision.code === 'MISSING_BEARER_TOKEN' &&
+            !this.requireAuth &&
+            !authHeader &&
+            !requestedTenant;
+          if (!isAnonymousLocalSeedRead) {
+            c.header('Cache-Control', 'no-store');
+            c.header('Vary', 'Authorization, X-GEV-Tenant');
+            if (decision.code === 'MISSING_BEARER_TOKEN' && this.requireAuth) {
+              return c.json(
+                {
+                  error: 'Unauthorized: Authenticated tenant required for quota-consuming endpoint',
+                  code: 'UNAUTHENTICATED_QUOTA_ACCESS',
+                },
+                401
+              );
+            }
+            return c.json({ error: decision.error, code: decision.code }, decision.status);
+          }
+        }
         if (decision.kind === 'authenticated') {
           tenantId = decision.identity.tenant_id;
           c.set('opsIdentity', decision.identity);
@@ -141,8 +162,9 @@ export class CostGovernor {
       const now = this.clock.now();
       const state = this.getProviderState(providerName);
       const tenantCache = this.getTenantCache(state, tenantId);
+      const isCacheableMethod = c.req.method === 'GET' || c.req.method === 'HEAD';
       const cacheKey = canonicalFeedKey(providerName, c.req.url);
-      const cached = tenantCache.get(cacheKey);
+      const cached = isCacheableMethod ? tenantCache.get(cacheKey) : undefined;
 
       if (state.cooldownUntil > now) {
         const remainingCooldownSec = Math.ceil((state.cooldownUntil - now) / 1000);
@@ -231,10 +253,10 @@ export class CostGovernor {
         state.cooldownUntil = now + retrySec * 1000;
       }
 
-      // If successful, update cached response and record spend
+      // If successful, update cached response (safe GET/HEAD methods only) and record spend
       let fallbackServed = false;
       const upstreamStatus = c.res.status;
-      if (status >= 200 && status < 300) {
+      if (isCacheableMethod && status >= 200 && status < 300) {
         const cloned = c.res.clone();
         try {
           const jsonBody = await cloned.json();

@@ -188,7 +188,7 @@ export function createLayerAccessRouter(options: LayerAccessRouterOptions): Hono
         duration_ms: options.clock.now() - startedAt,
       });
       context.header('Cache-Control', 'no-store');
-      context.header('Vary', 'Authorization');
+      context.header('Vary', 'Authorization, X-GEV-Tenant');
       return context.body(serialized, 200, { 'Content-Type': 'application/json; charset=UTF-8' });
     } catch {
       options.auditSink.outcome({

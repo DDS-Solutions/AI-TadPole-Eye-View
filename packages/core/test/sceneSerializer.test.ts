@@ -177,4 +177,18 @@ describe('Scene Serializer & Deep Links (PLAN.md §2 Law 8)', () => {
       { numRuns: 50 }
     );
   });
+
+  it('H-05: rejects oversized, deeply nested, and prototype-polluting scene payloads before parse', () => {
+    const oversized = `{"pad":"${'x'.repeat(70_000)}"}`;
+    expect(() => deserializeScene(oversized)).toThrow(/exceeds maximum/);
+
+    const protoJson = '{"__proto__":{"polluted":true},"version":1}';
+    expect(() => deserializeScene(protoJson)).toThrow(/Forbidden prototype key/);
+
+    let deep = '{"a":1}';
+    for (let i = 0; i < 20; i += 1) {
+      deep = `{"nested":${deep}}`;
+    }
+    expect(() => deserializeScene(deep)).toThrow(/nesting depth/);
+  });
 });

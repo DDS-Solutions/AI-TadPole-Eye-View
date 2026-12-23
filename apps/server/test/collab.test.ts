@@ -64,31 +64,64 @@ describe('Collaborative Rooms API (@gev/server)', () => {
   );
 
   it.each([
-    { label: 'missing credentials', authorization: undefined },
-    { label: 'invalid credentials', authorization: 'Bearer invalid-token' },
-  ])('downgrades a privileged request with $label to viewer', async ({ authorization }) => {
-    const context = createApp({ opsAuth: { opsToken, requireAuth: true } });
+    {
+      label: 'missing credentials',
+      authorization: undefined,
+      expectedCode: 'MISSING_BEARER_TOKEN',
+    },
+    {
+      label: 'invalid credentials',
+      authorization: 'Bearer invalid-token',
+      expectedCode: 'INVALID_BEARER_TOKEN',
+    },
+  ])(
+    'fails closed with 401 when requireAuth is enabled and $label are supplied (C-01)',
+    async ({ authorization, expectedCode }) => {
+      const context = createApp({ opsAuth: { opsToken, requireAuth: true } });
 
-    try {
-      const json = await joinRoom(context, 'operator', authorization);
-      const verifiedToken = await context.collabRoomManager.verifyRoomToken(json.roomToken);
+      try {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (authorization) headers.Authorization = authorization;
+        const response = await context.app.request('/api/collab/join', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            roomId: 'room-test-01',
+            callsign: 'Test-Operator',
+            role: 'operator',
+          }),
+        });
 
-      expect(json.role).toBe('viewer');
-      expect(verifiedToken?.role).toBe('viewer');
-    } finally {
-      context.auditSink.close();
+        expect(response.status).toBe(401);
+        expect(response.headers.get('Cache-Control')).toBe('no-store');
+        const body = (await response.json()) as { code: string };
+        expect(body.code).toBe(expectedCode);
+        expect(context.collabRoomManager.listRooms()).toHaveLength(0);
+      } finally {
+        context.auditSink.close();
+      }
     }
-  });
+  );
 
-  it('fails privileged role assignment closed when production auth is unconfigured', async () => {
+  it('fails closed with 503 when production auth is unconfigured (C-01)', async () => {
     const context = createApp({ opsAuth: { opsToken: '', requireAuth: true } });
 
     try {
-      const json = await joinRoom(context, 'ai_copilot');
-      const verifiedToken = await context.collabRoomManager.verifyRoomToken(json.roomToken);
+      const response = await context.app.request('/api/collab/join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          roomId: 'room-test-01',
+          callsign: 'Test-Operator',
+          role: 'ai_copilot',
+        }),
+      });
 
-      expect(json.role).toBe('viewer');
-      expect(verifiedToken?.role).toBe('viewer');
+      expect(response.status).toBe(503);
+      expect(response.headers.get('Cache-Control')).toBe('no-store');
+      const body = (await response.json()) as { code: string };
+      expect(body.code).toBe('AUTH_NOT_CONFIGURED');
+      expect(context.collabRoomManager.listRooms()).toHaveLength(0);
     } finally {
       context.auditSink.close();
     }
@@ -112,7 +145,7 @@ describe('Collaborative Rooms API (@gev/server)', () => {
     const context = createApp({ opsAuth: { opsToken, requireAuth: true } });
 
     try {
-      await joinRoom(context, 'viewer', undefined, 'room-alpha');
+      await joinRoom(context, 'viewer', `Bearer ${opsToken}`, 'room-alpha');
 
       const denied = await context.app.request('/api/collab/rooms');
       expect(denied.status).toBe(401);
@@ -213,7 +246,7 @@ describe('Collaborative Rooms API (@gev/server)', () => {
       for (let count = 0; count < 20; count += 1) {
         const response = await context.app.request('/api/collab/join', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: auth,
           body: JSON.stringify({
             roomId: 'rate-room',
             callsign: `Viewer-${count}`,
@@ -226,7 +259,7 @@ describe('Collaborative Rooms API (@gev/server)', () => {
         (
           await context.app.request('/api/collab/join', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: auth,
             body: JSON.stringify({ roomId: 'rate-room', callsign: 'Viewer-21', role: 'viewer' }),
           })
         ).status
@@ -254,6 +287,7 @@ describe('Collaborative Rooms API (@gev/server)', () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          Authorization: `Bearer ${opsToken}`,
           Host: 'attacker.example.com',
           'X-Forwarded-Proto': 'https',
         },

@@ -1,6 +1,9 @@
-import { SceneState } from '@gev/contracts';
+import { SceneState, parseBoundedJsonPayload } from '@gev/contracts';
 import type { SimClock } from './clock.js';
 import { SystemClock } from './clock.js';
+
+export const MAX_SCENE_PAYLOAD_BYTES = 65_536;
+const MAX_ENCODED_SCENE_CHARS = Math.ceil((MAX_SCENE_PAYLOAD_BYTES * 4) / 3) + 64;
 
 /**
  * Universal base64url encoder supporting Node.js, Browsers, and Web Workers.
@@ -87,8 +90,11 @@ export function serializeScene(scene: SceneState): string {
  */
 export function deserializeScene(payload: string): SceneState {
   const trimmed = payload.trim();
-  let jsonString: string;
+  if (trimmed.length > MAX_ENCODED_SCENE_CHARS) {
+    throw new Error(`Scene payload exceeds maximum size (${MAX_SCENE_PAYLOAD_BYTES} bytes)`);
+  }
 
+  let jsonString: string;
   if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
     // Raw JSON string
     jsonString = trimmed;
@@ -103,8 +109,16 @@ export function deserializeScene(payload: string): SceneState {
 
   let parsed: unknown;
   try {
-    parsed = JSON.parse(jsonString);
-  } catch {
+    parsed = parseBoundedJsonPayload(jsonString, MAX_SCENE_PAYLOAD_BYTES);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Scene payload contains invalid JSON';
+    if (
+      message.includes('exceeds maximum') ||
+      message.includes('nesting depth') ||
+      message.includes('Forbidden prototype key')
+    ) {
+      throw new Error(message);
+    }
     throw new Error('Scene payload contains invalid JSON');
   }
 

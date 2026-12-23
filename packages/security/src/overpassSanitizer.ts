@@ -116,6 +116,15 @@ export function sanitizeOverpassQuery(
     );
   }
 
+  // Unconditionally validate final bounding box (including caller-supplied fallbackBbox)
+  validateCoordinates(
+    detectedBbox.min_lat,
+    detectedBbox.min_lon,
+    detectedBbox.max_lat,
+    detectedBbox.max_lon,
+    maxBboxSpanDeg
+  );
+
   // Normalize query body by removing any existing timeout/out/bbox headers and statement-level coordinate filters
   // so that the injected sanitized bounding box header is strictly authoritative
   let cleanBody = trimmed

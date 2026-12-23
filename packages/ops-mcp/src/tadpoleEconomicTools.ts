@@ -20,6 +20,7 @@ import {
   createGovernanceReadProvenance,
   enforceEconomicReadGovernance,
   sanitizeEconomicText,
+  sanitizeEvidenceRecord,
 } from './economicToolGovernance.js';
 
 function sanitizeContextMetadata(
@@ -222,28 +223,12 @@ export async function handleTraceEvidenceClaim(
           }
         : {}),
     },
-    evidence_record: {
-      ...raw.evidence_record,
-      label: sanitizeField(raw.evidence_record.label, 'evidence_label'),
-      provenance: {
-        ...raw.evidence_record.provenance,
-        attribution: sanitizeField(
-          raw.evidence_record.provenance.attribution,
-          'evidence_attribution'
-        ),
-      },
-      ...(raw.evidence_record.disagreement
-        ? {
-            disagreement: {
-              ...raw.evidence_record.disagreement,
-              delta_description: sanitizeField(
-                raw.evidence_record.disagreement.delta_description,
-                'disagreement_delta_description'
-              ),
-            },
-          }
-        : {}),
-    },
+    evidence_record: sanitizeEvidenceRecord(
+      raw.evidence_record,
+      tenantId,
+      { auditSink: ctx.auditSink, clock: ctx.clock },
+      warnings
+    ),
     source_vintage: {
       ...raw.source_vintage,
       attribution: sanitizeField(raw.source_vintage.attribution, 'source_attribution'),

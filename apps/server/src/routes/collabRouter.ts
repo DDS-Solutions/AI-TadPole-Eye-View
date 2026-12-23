@@ -1,5 +1,6 @@
 import { RoomJoinRequestSchema, RoomJoinResponseSchema } from '@gev/contracts';
 import { Hono } from 'hono';
+import { readBoundedJsonBody } from '../middleware/boundedJsonBody.js';
 import {
   type InMemoryRateLimiter,
   type OpsAuthAdapter,
@@ -32,24 +33,36 @@ export function createCollabRouter(manager: CollabRoomManager, options: CollabRo
 
   // POST /api/collab/join
   router.post('/join', async (c) => {
-    let body: unknown;
-    try {
-      body = await c.req.json();
-    } catch {
-      return c.json({ error: 'Invalid JSON request body' }, 400);
+    c.header('Cache-Control', 'no-store');
+    c.header('Vary', 'Authorization, X-GEV-Tenant');
+
+    // RBAC & Tenant Isolation: fail closed on denied or unauthenticated production requests
+    const authDecision = await options.auth.authenticate(
+      c.req.header('Authorization'),
+      c.req.header('X-GEV-Tenant')
+    );
+    if (!authDecision.allowed) {
+      return c.json({ error: authDecision.error, code: authDecision.code }, authDecision.status);
+    }
+    if (options.auth.config.requireAuth && authDecision.kind !== 'authenticated') {
+      return c.json(
+        {
+          error: 'Unauthorized: Authenticated identity required to join collaborative room',
+          code: 'MISSING_BEARER_TOKEN',
+        },
+        401
+      );
     }
 
-    const parsed = RoomJoinRequestSchema.safeParse(body);
+    const bodyResult = await readBoundedJsonBody(c, { maxBytes: 16_384, setPrivateHeaders: true });
+    if (!bodyResult.ok) return bodyResult.response;
+
+    const parsed = RoomJoinRequestSchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       return c.json({ error: 'Invalid room join request' }, 400);
     }
     const req = parsed.data;
 
-    // RBAC & Tenant Isolation: validate asynchronously through shared auth.authenticate (supports OIDC bearerVerifier & opsToken)
-    const authDecision = await options.auth.authenticate(
-      c.req.header('Authorization'),
-      c.req.header('X-GEV-Tenant')
-    );
     const tenantId =
       authDecision.kind === 'authenticated' ? authDecision.identity.tenant_id : 'tenant-local';
 
@@ -62,12 +75,23 @@ export function createCollabRouter(manager: CollabRoomManager, options: CollabRo
           authDecision.identity.role === 'platform_admin' ||
           authDecision.identity.role === 'ai_copilot');
       if (!hasPrivilegedRole) {
-        // Unauthenticated or insufficient-role join downgraded to viewer
+        // Local-seed or insufficient-role join downgraded to viewer
         assignedRole = 'viewer';
       }
     }
 
-    const room = manager.getOrCreateRoom(req.roomId, tenantId);
+    let room: ReturnType<CollabRoomManager['getOrCreateRoom']>;
+    try {
+      room = manager.getOrCreateRoom(req.roomId, tenantId);
+    } catch (err) {
+      return c.json(
+        {
+          error: err instanceof Error ? err.message : 'Collab room capacity exceeded',
+          code: 'COLLAB_CAPACITY_EXCEEDED',
+        },
+        429
+      );
+    }
     const { token, clientId, expiresAt } = await manager.createRoomToken(
       req.roomId,
       req.callsign,

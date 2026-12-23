@@ -9,6 +9,7 @@ import type { SimClock } from '@gev/core';
 import type { CapBudgetGovernor, SqliteAuditSink, SqliteBudgetLedger } from '@gev/governance';
 import { resolveAndAssessSiteRisk } from '@gev/ops-mcp';
 import { type Context, Hono } from 'hono';
+import { readBoundedJsonBody } from '../middleware/boundedJsonBody.js';
 import type { InMemoryRateLimiter, OpsAuthAdapter } from '../middleware/opsAuth.js';
 
 export const DEFAULT_SITE_RISK_RATE_LIMIT = 60;
@@ -105,12 +106,12 @@ export function createSiteRiskRouter(options: SiteRiskRouterOptions): Hono {
       );
     }
 
-    let rawBody: unknown;
-    try {
-      rawBody = await context.req.json();
-    } catch {
-      return context.json({ error: 'Invalid JSON request payload', code: 'INVALID_INPUT' }, 400);
-    }
+    const bodyResult = await readBoundedJsonBody(context, {
+      maxBytes: 262_144,
+      setPrivateHeaders: true,
+    });
+    if (!bodyResult.ok) return bodyResult.response;
+    const rawBody = bodyResult.data;
 
     const parsed = SiteRiskAnalysisRequestSchema.safeParse(rawBody);
     if (!parsed.success) {
