@@ -181,14 +181,20 @@ export function analyzeMarketContext(
       sample_size: null,
       unit: 'persons_per_establishment',
     };
-    estabPer10k = {
-      status: 'available',
-      value: Math.round((estabVal / popVal) * 10000 * 10) / 10,
-      margin_of_error: null,
-      confidence_level: null,
-      sample_size: null,
-      unit: 'establishments_per_10k',
-    };
+    estabPer10k =
+      popVal > 0
+        ? {
+            status: 'available',
+            value: Math.round((estabVal / popVal) * 10000 * 10) / 10,
+            margin_of_error: null,
+            confidence_level: null,
+            sample_size: null,
+            unit: 'establishments_per_10k',
+          }
+        : {
+            status: 'not_applicable',
+            reason: 'Population is zero; establishments per 10k residents is not applicable',
+          };
   } else if (businessActivity.total_establishments.status === 'suppressed') {
     popPerEstab = {
       status: 'suppressed',

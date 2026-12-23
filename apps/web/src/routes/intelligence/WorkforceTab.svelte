@@ -200,7 +200,9 @@
       <div class="metric-row">
         <span class="metric-name">Occupational HHI</span>
         <span class="metric-val mono accent" id="metric-workforce-hhi">
-          {result.labor_market_concentration.hhi.toLocaleString()}
+          {result.labor_market_concentration.hhi !== null
+            ? result.labor_market_concentration.hhi.toLocaleString()
+            : 'N/A'}
         </span>
       </div>
       <div class="metric-row">
@@ -215,7 +217,11 @@
       </div>
       <div class="metric-row">
         <span class="metric-name">Top Occupation Share</span>
-        <span class="metric-val mono">{result.labor_market_concentration.top_share_pct.toFixed(1)}%</span>
+        <span class="metric-val mono">
+          {result.labor_market_concentration.top_share_pct !== null
+            ? `${result.labor_market_concentration.top_share_pct.toFixed(1)}%`
+            : 'N/A'}
+        </span>
       </div>
       <div class="statutory-note">
         Herfindahl-Hirschman Index computed across major occupational categories in regional economy.

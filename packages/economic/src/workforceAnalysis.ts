@@ -72,10 +72,10 @@ export function analyzeWorkforceContext(
   );
 
   let dispersionClassification: WorkforceWageDifferentialSummary['dispersion_classification'] =
-    'moderate';
+    'unavailable';
   const r9010Val = getNumericEstimateValue(ratio9010);
   if (r9010Val === undefined) {
-    dispersionClassification = ratio9010.status === 'suppressed' ? 'suppressed' : 'moderate';
+    dispersionClassification = ratio9010.status === 'suppressed' ? 'suppressed' : 'unavailable';
   } else if (r9010Val < 2.5) {
     dispersionClassification = 'compressed';
   } else if (r9010Val <= 4.0) {
@@ -123,7 +123,7 @@ export function analyzeWorkforceContext(
   );
 
   let lqValue: number | null = null;
-  let lqTier: WorkforceOccupationalSpecialization['tier'] = 'average';
+  let lqTier: WorkforceOccupationalSpecialization['tier'] = 'unavailable';
 
   const localSocVal = localSocEmpRec ? getNumericEstimateValue(localSocEmpRec.estimate) : undefined;
   const localTotVal = localTotalEmpRec
@@ -151,11 +151,13 @@ export function analyzeWorkforceContext(
       lqTier = lqRes.tier;
     } catch {
       lqValue = null;
-      lqTier = 'average';
+      lqTier = 'unavailable';
     }
   } else if (
     localSocEmpRec?.estimate.status === 'suppressed' ||
-    localTotalEmpRec?.estimate.status === 'suppressed'
+    localTotalEmpRec?.estimate.status === 'suppressed' ||
+    benchmarkSocEmpRec?.estimate.status === 'suppressed' ||
+    benchmarkTotalEmpRec?.estimate.status === 'suppressed'
   ) {
     lqTier = 'suppressed';
     lqValue = null;
@@ -205,12 +207,13 @@ export function analyzeWorkforceContext(
       cr4_pct: 100,
     };
   } else {
+    const hasSuppressedEmployment = empRecords.some((r) => r.estimate.status === 'suppressed');
     concentration = {
-      hhi: 0,
-      tier: 'unconcentrated',
+      hhi: null,
+      tier: hasSuppressedEmployment ? 'suppressed' : 'unavailable',
       occupation_count: 0,
-      top_share_pct: 0,
-      cr4_pct: 0,
+      top_share_pct: null,
+      cr4_pct: null,
     };
   }
 

@@ -18,7 +18,8 @@
     "build": "tsc",
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run --exclude test/economicFixturesPerformance.test.ts",
+    "test:performance": "vitest run --maxWorkers=1 test/economicFixturesPerformance.test.ts"
   },
   "dependencies": {
     "@gev/contracts": "workspace:*",

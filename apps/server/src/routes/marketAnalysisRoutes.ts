@@ -16,6 +16,7 @@ import {
 } from '@gev/ops-mcp';
 import { EconomicFixtureAdapter } from '@gev/providers';
 import { type Context, Hono } from 'hono';
+import { readBoundedJsonBody } from '../middleware/boundedJsonBody.js';
 import type { InMemoryRateLimiter, OpsAuthAdapter } from '../middleware/opsAuth.js';
 
 export const DEFAULT_MARKET_ANALYSIS_RATE_LIMIT = 60;
@@ -198,12 +199,12 @@ export function createMarketAnalysisRouter(options: MarketAnalysisRouterOptions)
     const gov = await validateGovernance(context, 'economic-market-analysis');
     if (!gov.allowed) return gov.response;
 
-    let rawBody: unknown;
-    try {
-      rawBody = await context.req.json();
-    } catch {
-      return context.json({ error: 'Invalid JSON request payload', code: 'INVALID_INPUT' }, 400);
-    }
+    const bodyResult = await readBoundedJsonBody(context, {
+      maxBytes: 262_144,
+      setPrivateHeaders: true,
+    });
+    if (!bodyResult.ok) return bodyResult.response;
+    const rawBody = bodyResult.data;
 
     const parsed = MarketAnalysisInputSchema.safeParse(rawBody);
     if (!parsed.success) {
@@ -268,12 +269,12 @@ export function createMarketAnalysisRouter(options: MarketAnalysisRouterOptions)
     const gov = await validateGovernance(context, 'economic-competition-analysis');
     if (!gov.allowed) return gov.response;
 
-    let rawBody: unknown;
-    try {
-      rawBody = await context.req.json();
-    } catch {
-      return context.json({ error: 'Invalid JSON request payload', code: 'INVALID_INPUT' }, 400);
-    }
+    const bodyResult = await readBoundedJsonBody(context, {
+      maxBytes: 262_144,
+      setPrivateHeaders: true,
+    });
+    if (!bodyResult.ok) return bodyResult.response;
+    const rawBody = bodyResult.data;
 
     const parsed = CompetitionAnalysisInputSchema.safeParse(rawBody);
     if (!parsed.success) {
@@ -341,12 +342,12 @@ export function createMarketAnalysisRouter(options: MarketAnalysisRouterOptions)
     const gov = await validateGovernance(context, 'economic-location-comparison');
     if (!gov.allowed) return gov.response;
 
-    let rawBody: unknown;
-    try {
-      rawBody = await context.req.json();
-    } catch {
-      return context.json({ error: 'Invalid JSON request payload', code: 'INVALID_INPUT' }, 400);
-    }
+    const bodyResult = await readBoundedJsonBody(context, {
+      maxBytes: 262_144,
+      setPrivateHeaders: true,
+    });
+    if (!bodyResult.ok) return bodyResult.response;
+    const rawBody = bodyResult.data;
 
     const parsed = LocationComparisonInputSchema.safeParse(rawBody);
     if (!parsed.success) {

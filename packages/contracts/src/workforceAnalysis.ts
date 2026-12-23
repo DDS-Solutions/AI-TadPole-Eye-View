@@ -32,8 +32,17 @@ const PROHIBITED_WORKER_PII_KEYS = [
   'worker_name',
 ] as const;
 
-export function checkForWorkerPii(data: Record<string, unknown>, path: string = ''): void {
-  for (const [key, value] of Object.entries(data)) {
+export function checkForWorkerPii(data: unknown, path: string = ''): void {
+  if (data === null || typeof data !== 'object') {
+    return;
+  }
+  if (Array.isArray(data)) {
+    for (let i = 0; i < data.length; i += 1) {
+      checkForWorkerPii(data[i], `${path}[${i}]`);
+    }
+    return;
+  }
+  for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
     const currentPath = path ? `${path}.${key}` : key;
     const lowerKey = key.toLowerCase();
     for (const prohibited of PROHIBITED_WORKER_PII_KEYS) {
@@ -43,8 +52,8 @@ export function checkForWorkerPii(data: Record<string, unknown>, path: string = 
         );
       }
     }
-    if (value && typeof value === 'object' && !Array.isArray(value)) {
-      checkForWorkerPii(value as Record<string, unknown>, currentPath);
+    if (value && typeof value === 'object') {
+      checkForWorkerPii(value, currentPath);
     }
   }
 }
@@ -58,6 +67,7 @@ export const WorkforceSpecializationTierSchema = z.enum([
   'average',
   'underrepresented',
   'suppressed',
+  'unavailable',
 ]);
 export type WorkforceSpecializationTier = z.infer<typeof WorkforceSpecializationTierSchema>;
 
@@ -77,11 +87,17 @@ export type WorkforceOccupationalSpecialization = z.infer<
 
 export const WorkforceConcentrationMetricSchema = z
   .object({
-    hhi: z.number().finite().min(0).max(10000),
-    tier: z.enum(['unconcentrated', 'moderately_concentrated', 'highly_concentrated']),
+    hhi: z.number().finite().min(0).max(10000).nullable(),
+    tier: z.enum([
+      'unconcentrated',
+      'moderately_concentrated',
+      'highly_concentrated',
+      'suppressed',
+      'unavailable',
+    ]),
     occupation_count: z.number().int().nonnegative(),
-    top_share_pct: z.number().finite().min(0).max(100),
-    cr4_pct: z.number().finite().min(0).max(100).optional(),
+    top_share_pct: z.number().finite().min(0).max(100).nullable(),
+    cr4_pct: z.number().finite().min(0).max(100).nullable().optional(),
     major_groups: z
       .array(
         z
@@ -131,6 +147,7 @@ export const WorkforceWageDifferentialSummarySchema = z
       'dispersed',
       'highly_dispersed',
       'suppressed',
+      'unavailable',
     ]),
   })
   .strict();

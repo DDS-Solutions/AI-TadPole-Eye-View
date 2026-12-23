@@ -351,9 +351,7 @@ export class SqliteEvidenceReceiptStore {
 
     const hydrated = hydrateReceiptRow(row);
     const expectedPrev = this.getExpectedPreviousChainHash(validTenantId, hydrated.sequence);
-    const auditLinked = this.auditSink
-      ? hasAuditIntentRow(this.db, hydrated.audit_intent_id)
-      : true;
+    const auditLinked = hasAuditIntentRow(this.db, hydrated.audit_intent_id);
     const verification = verifyReceiptIntegrity({
       receipt: hydrated,
       expectedPreviousChainHash: expectedPrev,
@@ -404,9 +402,7 @@ export class SqliteEvidenceReceiptStore {
       expectedPrev = prev?.chain_hash ?? '0'.repeat(64);
     }
 
-    const auditLinked = this.auditSink
-      ? hasAuditIntentRow(this.db, hydrated.audit_intent_id)
-      : true;
+    const auditLinked = hasAuditIntentRow(this.db, hydrated.audit_intent_id);
     return verifyReceiptIntegrity({
       receipt: hydrated,
       expectedPreviousChainHash: expectedPrev,
@@ -420,7 +416,7 @@ export class SqliteEvidenceReceiptStore {
       this.db,
       this.assertValidTenantId(tenantId),
       this.clock.iso(),
-      Boolean(this.auditSink)
+      true
     );
   }
 

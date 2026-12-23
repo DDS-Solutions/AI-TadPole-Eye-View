@@ -3,15 +3,20 @@ import type { Duplex } from 'node:stream';
 import type { serve } from '@hono/node-server';
 import { WebSocketServer } from 'ws';
 import type { InMemoryRateLimiter } from './middleware/opsAuth.js';
-import { type CollabRoomManager, isAllowedWebSocketOrigin } from './routes/collab.js';
+import { resolveCorsOrigin } from './middleware/securityHeaders.js';
+import {
+  type CollabRoomManager,
+  MAX_FRAME_BYTES,
+  isAllowedWebSocketOrigin,
+} from './routes/collab.js';
 
 export function attachWebSocketCollabServer(
   server: ReturnType<typeof serve>,
   collabRoomManager: CollabRoomManager,
   rateLimiter: InMemoryRateLimiter,
-  allowedOrigin = process.env.GEV_CORS_ORIGIN || 'http://localhost:5173'
+  allowedOrigin = resolveCorsOrigin()
 ) {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME_BYTES });
 
   server.on('upgrade', async (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     const origin = req.headers.origin;

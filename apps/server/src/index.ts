@@ -34,6 +34,10 @@ import {
   createRateLimitMiddleware,
   mountOpsAuthorization,
 } from './middleware/opsAuth.js';
+import {
+  createSecurityHeadersMiddleware,
+  resolveCorsOrigin,
+} from './middleware/securityHeaders.js';
 import { PRODUCT_VERSION } from './productVersion.js';
 import { createAuditIntegrityRouter } from './routes/auditIntegrity.js';
 import { createAuditStreamRouter } from './routes/auditStream.js';
@@ -239,11 +243,13 @@ export function createApp(options: CreateAppOptions = {}) {
     }
   );
 
-  // 2. Global CORS middleware mounted after MCP for all standard browser API routes (*).
+  // 2. Global security headers and CORS middleware mounted after MCP for standard browser API routes.
+  app.use('*', createSecurityHeadersMiddleware());
+  const corsOrigin = resolveCorsOrigin();
   app.use(
     '*',
     cors({
-      origin: process.env.GEV_CORS_ORIGIN || 'http://localhost:5173',
+      origin: (origin) => (corsOrigin && origin === corsOrigin ? origin : ''),
       credentials: true,
     })
   );

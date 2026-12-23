@@ -53,7 +53,7 @@ export default defineConfig({
         '**/.git/**',
         '**/.gev-logs/**',
         '**/.gev-cache/**',
-        '**/dist/**',
+        '**/apps/server/dist/**',
         '**/data/*.sqlite*',
         '**/*.db',
       ],

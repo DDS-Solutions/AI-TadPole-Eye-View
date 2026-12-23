@@ -119,11 +119,20 @@ function assertNoPii(input: unknown): void {
   if (typeof input !== 'object' || input === null) {
     return;
   }
+  if (Array.isArray(input)) {
+    for (const item of input) {
+      assertNoPii(item);
+    }
+    return;
+  }
   const rawObj = input as Record<string, unknown>;
-  for (const key of Object.keys(rawObj)) {
+  for (const [key, value] of Object.entries(rawObj)) {
     const lowerKey = key.toLowerCase();
     if (PROHIBITED_WORKER_PII_FIELDS.some((pii) => lowerKey === pii || lowerKey.includes(pii))) {
       throw new BlsPiiIngestionError(key);
+    }
+    if (typeof value === 'object' && value !== null) {
+      assertNoPii(value);
     }
   }
 }

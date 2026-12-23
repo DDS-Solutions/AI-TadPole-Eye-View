@@ -3,6 +3,20 @@ import type { CctvAdapter } from '@gev/providers';
 import { pinnedFetch } from '@gev/security';
 import { Hono } from 'hono';
 
+const ALLOWED_CCTV_MIME_TYPES: Record<string, string> = {
+  'image/jpeg': 'image/jpeg',
+  'image/jpg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+  'image/gif': 'image/gif',
+};
+
+export function resolveSafeCctvContentType(rawHeader: string | null): string | null {
+  if (!rawHeader) return 'image/jpeg';
+  const baseType = rawHeader.split(';')[0]?.trim().toLowerCase() ?? '';
+  return ALLOWED_CCTV_MIME_TYPES[baseType] ?? null;
+}
+
 export function createCctvRouter(adapter: CctvAdapter) {
   const router = new Hono();
 
@@ -70,11 +84,19 @@ export function createCctvRouter(adapter: CctvAdapter) {
       });
 
       if (!upstreamRes.ok) {
+        await upstreamRes.body?.cancel().catch(() => undefined);
         throw new Error(`Upstream returned HTTP ${upstreamRes.status}`);
       }
 
-      const contentType = upstreamRes.headers.get('content-type') || 'image/jpeg';
-      c.header('Content-Type', contentType);
+      const safeContentType = resolveSafeCctvContentType(upstreamRes.headers.get('content-type'));
+      if (!safeContentType) {
+        await upstreamRes.body?.cancel().catch(() => undefined);
+        throw new Error('Upstream returned disallowed media content type');
+      }
+
+      c.header('Content-Type', safeContentType);
+      c.header('X-Content-Type-Options', 'nosniff');
+      c.header('Content-Security-Policy', "default-src 'none'; sandbox");
       c.header('Cache-Control', `public, max-age=${camera.refresh_interval_sec}`);
       c.header('X-GEV-Camera-ID', camera.id);
 

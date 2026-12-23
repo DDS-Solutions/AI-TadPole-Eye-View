@@ -3,6 +3,8 @@ import {
   type BusinessContextPreview,
   type DataProvenance,
   DataProvenanceSchema,
+  type EconomicEstimate,
+  type EconomicEvidenceRecord,
   GevEvents,
   PromptProtectionError,
   type TadpoleEconomicQuotaSnapshot,
@@ -170,6 +172,78 @@ export function sanitizeEconomicText(
 }
 
 /**
+ * Neutralizes all untrusted free-text fields on an EconomicEvidenceRecord
+ * (label, geography name, estimate notes/detail/reason, provenance source/attribution,
+ * and disagreement description) prior to MCP/LLM exposure.
+ */
+export function sanitizeEvidenceRecord(
+  record: EconomicEvidenceRecord,
+  tenantId: string,
+  ctx?: Pick<OperatorContext, 'auditSink' | 'clock'>,
+  warnings?: string[]
+): EconomicEvidenceRecord {
+  const clean = (value: string, label: string): string => {
+    const sanitized = sanitizeEconomicText(value, label, tenantId, ctx);
+    if (sanitized !== value && warnings) {
+      warnings.push(`Prompt safety neutralized suspicious pattern in '${label}'`);
+    }
+    return sanitized;
+  };
+
+  let sanitizedEstimate: EconomicEstimate = record.estimate;
+  if (record.estimate.status === 'available' && record.estimate.notes) {
+    sanitizedEstimate = {
+      ...record.estimate,
+      notes: clean(record.estimate.notes, 'evidence_estimate_notes'),
+    };
+  } else if (record.estimate.status === 'suppressed' && record.estimate.detail) {
+    sanitizedEstimate = {
+      ...record.estimate,
+      detail: clean(record.estimate.detail, 'evidence_estimate_detail'),
+    };
+  } else if (
+    (record.estimate.status === 'unavailable' || record.estimate.status === 'not_applicable') &&
+    record.estimate.reason
+  ) {
+    sanitizedEstimate = {
+      ...record.estimate,
+      reason: clean(record.estimate.reason, 'evidence_estimate_reason'),
+    };
+  }
+
+  return {
+    ...record,
+    label: clean(record.label, 'evidence_label'),
+    geography: {
+      ...record.geography,
+      ...(record.geography.name
+        ? { name: clean(record.geography.name, 'evidence_geography_name') }
+        : {}),
+    },
+    estimate: sanitizedEstimate,
+    provenance: {
+      ...record.provenance,
+      source: {
+        ...record.provenance.source,
+        name: clean(record.provenance.source.name, 'evidence_source_name'),
+      },
+      attribution: clean(record.provenance.attribution, 'evidence_attribution'),
+    },
+    ...(record.disagreement
+      ? {
+          disagreement: {
+            ...record.disagreement,
+            delta_description: clean(
+              record.disagreement.delta_description,
+              'disagreement_delta_description'
+            ),
+          },
+        }
+      : {}),
+  };
+}
+
+/**
  * Validates and neutralizes untrusted fields on a synthesized BusinessContextPreview
  * through the governed prompt-protection pipeline prior to MCP/LLM exposure.
  */
@@ -220,6 +294,9 @@ export async function hardenBusinessPreviewWithPromptGuard(
           : {}),
       },
     },
+    evidence: preview.evidence.map((record) =>
+      sanitizeEvidenceRecord(record, tenantId, undefined, warnings)
+    ),
     warnings,
   };
 }

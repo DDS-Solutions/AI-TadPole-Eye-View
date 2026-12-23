@@ -10,18 +10,21 @@ const JWT_SECRET = new TextEncoder().encode(
 );
 
 export const MAX_ACTIVE_ROOMS = 50;
+export const MAX_ROOMS_PER_TENANT = 10;
+export const MAX_UPGRADE_TICKETS = 500;
 export const MAX_PEERS_PER_ROOM = 20;
 export const MAX_FRAME_BYTES = 65536; // 64 KB per frame limit
 export const ROOM_IDLE_TTL_MS = 60 * 60 * 1000; // 1 hour idle TTL
 
 export function isAllowedWebSocketOrigin(
   origin: string | undefined,
-  allowedOrigin: string
+  allowedOrigin: string,
+  options: { allowLocalhost?: boolean } = {}
 ): boolean {
   if (!origin) return false;
+  const allowLocalhost = options.allowLocalhost ?? process.env.NODE_ENV !== 'production';
   try {
     const parsed = new URL(origin);
-    const configured = new URL(allowedOrigin);
     if (
       parsed.pathname !== '/' ||
       parsed.search ||
@@ -31,7 +34,11 @@ export function isAllowedWebSocketOrigin(
     ) {
       return false;
     }
-    if (parsed.origin === configured.origin) return true;
+    if (allowedOrigin.trim().length > 0) {
+      const configured = new URL(allowedOrigin);
+      if (parsed.origin === configured.origin) return true;
+    }
+    if (!allowLocalhost) return false;
     return (
       (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
       (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
@@ -122,6 +129,25 @@ export class CollabRoomManager {
     const key = scopeRoomKey(roomId, tenantId);
     let room = this.rooms.get(key);
     if (!room) {
+      const tenantRoomEntries = Array.from(this.rooms.entries()).filter(
+        ([, r]) => r.tenantId === tenantId
+      );
+      if (tenantRoomEntries.length >= MAX_ROOMS_PER_TENANT) {
+        let oldestTenantKey: string | null = null;
+        let oldestTenantTime = Number.POSITIVE_INFINITY;
+        for (const [candidateKey, r] of tenantRoomEntries) {
+          if (r.peers.size === 0 && r.lastActivityAt < oldestTenantTime) {
+            oldestTenantTime = r.lastActivityAt;
+            oldestTenantKey = candidateKey;
+          }
+        }
+        if (oldestTenantKey) {
+          this.rooms.delete(oldestTenantKey);
+        } else {
+          throw new Error(`Collab tenant '${tenantId}' room capacity exceeded`);
+        }
+      }
+
       if (this.rooms.size >= MAX_ACTIVE_ROOMS) {
         // Evict oldest empty room if capacity reached
         let oldestKey: string | null = null;
@@ -195,6 +221,13 @@ export class CollabRoomManager {
   }
 
   createUpgradeTicket(payload: VerifiedRoomPayload): string {
+    this.cleanupIdleRooms();
+    if (this.upgradeTickets.size >= MAX_UPGRADE_TICKETS) {
+      const oldestTicket = this.upgradeTickets.keys().next().value;
+      if (oldestTicket) {
+        this.upgradeTickets.delete(oldestTicket);
+      }
+    }
     const ticket = crypto.randomBytes(24).toString('base64url');
     this.upgradeTickets.set(ticket, {
       payload,

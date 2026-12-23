@@ -23,6 +23,7 @@ import {
 } from './ledgerSerialization.js';
 import type { TrustedAuditRetentionKey } from './auditRetention.js';
 import type { BudgetRow, LedgerRow, TenantBudgetRow } from './budgetLedgerTypes.js';
+import { clearTenantStasisRow } from './tenantBudgetSql.js';
 
 export type { LedgerRow, BudgetRow, TenantBudgetRow };
 
@@ -305,11 +306,11 @@ export class BudgetLedgerStore {
 
   resumeTenant(tenantId: string, resumedBy: string): void {
     this.ensureTenantBudget(tenantId);
-    this.db
-      .prepare(
-        'UPDATE governance_tenant_budgets SET stasis_active = 0, resumed_by = ?, stasis_message = NULL, revision = revision + 1 WHERE tenant_id = ?'
-      )
-      .run(resumedBy, tenantId);
+    try {
+      clearTenantStasisRow(this.db, tenantId, resumedBy);
+    } catch (err) {
+      throw new LedgerOperationError('INVALID_LEDGER_TRANSITION', (err as Error).message);
+    }
   }
 
   hasInDoubt(): boolean {

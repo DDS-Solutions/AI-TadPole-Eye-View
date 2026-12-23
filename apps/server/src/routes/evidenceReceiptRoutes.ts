@@ -6,7 +6,6 @@ import {
   GevEvents,
   type IdentityRole,
   TenantIdSchema,
-  parseBoundedJsonPayload,
 } from '@gev/contracts';
 import type { SimClock } from '@gev/core';
 import { redactReceiptForAudit } from '@gev/economic';
@@ -19,6 +18,7 @@ import {
 } from '@gev/governance';
 import { type Context, Hono } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import { readBoundedJsonBody } from '../middleware/boundedJsonBody.js';
 import type { InMemoryRateLimiter, OpsAuthAdapter } from '../middleware/opsAuth.js';
 
 export interface EvidenceReceiptRouterOptions {
@@ -70,36 +70,7 @@ async function readBoundedReceiptBody(
   context: Context,
   maxBytes: number = ANALYSIS_RECEIPT_LIMITS.maxPayloadBytes
 ): Promise<{ ok: true; data: unknown } | { ok: false; response: Response }> {
-  const rawText = await context.req.text();
-  const bytes = Buffer.byteLength(rawText, 'utf8');
-  if (bytes > maxBytes) {
-    setPrivateHeaders(context);
-    return {
-      ok: false,
-      response: context.json(
-        {
-          error: `Payload size (${bytes} bytes) exceeds ${maxBytes} byte limit`,
-          code: 'PAYLOAD_TOO_LARGE',
-        },
-        413
-      ),
-    };
-  }
-  try {
-    return { ok: true, data: parseBoundedJsonPayload(rawText, maxBytes) };
-  } catch (err) {
-    setPrivateHeaders(context);
-    return {
-      ok: false,
-      response: context.json(
-        {
-          error: err instanceof Error ? err.message : 'Invalid JSON payload',
-          code: 'INVALID_INPUT',
-        },
-        400
-      ),
-    };
-  }
+  return readBoundedJsonBody(context, { maxBytes, setPrivateHeaders: true });
 }
 
 export function createEvidenceReceiptRouter(options: EvidenceReceiptRouterOptions): Hono {

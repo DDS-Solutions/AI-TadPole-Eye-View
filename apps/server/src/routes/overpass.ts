@@ -12,6 +12,7 @@ import {
 } from '@gev/providers';
 import { pinnedFetch, sanitizeOverpassQuery } from '@gev/security';
 import { Hono } from 'hono';
+import { readBoundedJsonBody } from '../middleware/boundedJsonBody.js';
 
 export interface OverpassRouterOptions {
   seedMode?: boolean;
@@ -31,14 +32,10 @@ export function createOverpassRouter(options: OverpassRouterOptions = {}) {
    * POST /api/overpass - Sanitizes and executes Overpass QL queries
    */
   router.post('/', async (c) => {
-    let body: unknown;
-    try {
-      body = await c.req.json();
-    } catch {
-      return c.json({ error: 'Invalid JSON request body' }, 400);
-    }
+    const bodyResult = await readBoundedJsonBody(c, { maxBytes: 32_768 });
+    if (!bodyResult.ok) return bodyResult.response;
 
-    const parsed = OverpassQueryRequest.safeParse(body);
+    const parsed = OverpassQueryRequest.safeParse(bodyResult.data);
     if (!parsed.success) {
       return c.json({ error: 'Validation failed', details: parsed.error.issues }, 400);
     }

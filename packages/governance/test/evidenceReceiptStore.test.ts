@@ -286,4 +286,51 @@ describe('Task 13.2 Immutable Evidence Bundle & Analysis Receipt Store (Schema v
       runtime.close();
     }
   });
+
+  it('M-03: standalone receipt store without auditSink still verifies audit_events linkage', () => {
+    const dbPath = createTempDbPath();
+    const clock = new FrozenClock(Date.parse('2026-12-22T12:00:00.000Z'));
+    const runtime = createGovernanceRuntimeContext({ dbPath, clock });
+    try {
+      const r1 = runtime.evidenceReceiptStore.createReceipt(
+        'tenant-alpha',
+        makeRequest('tenant-alpha', 'rcpt-audit-check'),
+        'human:lead'
+      );
+
+      // Delete the linked audit_intent row directly after dropping audit immutability trigger
+      const tamperDb = new DatabaseSync(dbPath);
+      try {
+        tamperDb.exec(
+          'PRAGMA foreign_keys = OFF; DROP TRIGGER governance_audit_events_delete_guard;'
+        );
+        tamperDb.prepare('DELETE FROM audit_events WHERE id = ?').run(r1.audit_intent_id);
+      } finally {
+        tamperDb.close();
+      }
+
+      // Open a standalone SqliteEvidenceReceiptStore WITHOUT auditSink
+      const verifyDb = new DatabaseSync(dbPath);
+      try {
+        const standalone = new (
+          runtime.evidenceReceiptStore.constructor as new (
+            db: DatabaseSync,
+            clk: FrozenClock
+          ) => typeof runtime.evidenceReceiptStore
+        )(verifyDb, clock);
+        const verification = standalone.verifyReceipt('tenant-alpha', 'rcpt-audit-check');
+        expect(verification.valid).toBe(false);
+        expect(verification.audit_intent_linked).toBe(false);
+        expect(verification.failure_codes).toContain('AUDIT_INTENT_UNLINKED');
+
+        const chain = standalone.verifyTenantChain('tenant-alpha');
+        expect(chain.status).toBe('invalid');
+        expect(chain.failure_code).toBe('AUDIT_INTENT_UNLINKED');
+      } finally {
+        verifyDb.close();
+      }
+    } finally {
+      runtime.close();
+    }
+  });
 });

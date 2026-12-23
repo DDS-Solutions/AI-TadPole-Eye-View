@@ -10,6 +10,7 @@ import type { CapBudgetGovernor, SqliteAuditSink, SqliteBudgetLedger } from '@ge
 import { resolveAndAnalyzeWorkforceContext } from '@gev/ops-mcp';
 import type { BlsLauAdapter, BlsOewsAdapter } from '@gev/providers';
 import { type Context, Hono } from 'hono';
+import { readBoundedJsonBody } from '../middleware/boundedJsonBody.js';
 import type { InMemoryRateLimiter, OpsAuthAdapter } from '../middleware/opsAuth.js';
 
 export const DEFAULT_WORKFORCE_ANALYSIS_RATE_LIMIT = 60;
@@ -191,12 +192,12 @@ export function createWorkforceAnalysisRouter(options: WorkforceAnalysisRouterOp
     const gov = await validateGovernance(context, 'economic-workforce-analysis');
     if (!gov.allowed) return gov.response;
 
-    let rawBody: unknown;
-    try {
-      rawBody = await context.req.json();
-    } catch {
-      return context.json({ error: 'Invalid JSON request payload', code: 'INVALID_INPUT' }, 400);
-    }
+    const bodyResult = await readBoundedJsonBody(context, {
+      maxBytes: 262_144,
+      setPrivateHeaders: true,
+    });
+    if (!bodyResult.ok) return bodyResult.response;
+    const rawBody = bodyResult.data;
 
     const parsed = WorkforceAnalysisInputSchema.safeParse(rawBody);
     if (!parsed.success) {

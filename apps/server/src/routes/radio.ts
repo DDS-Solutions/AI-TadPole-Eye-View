@@ -9,6 +9,28 @@ import type { RadioAdapter } from '@gev/providers';
 import { pinnedFetch } from '@gev/security';
 import { Hono } from 'hono';
 
+const ALLOWED_RADIO_MIME_TYPES = new Set([
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/aac',
+  'audio/aacp',
+  'audio/ogg',
+  'audio/opus',
+  'audio/webm',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/flac',
+  'audio/mp4',
+  'application/ogg',
+  'application/octet-stream',
+]);
+
+export function resolveSafeRadioContentType(rawHeader: string | null): string | null {
+  if (!rawHeader) return 'audio/mpeg';
+  const baseType = rawHeader.split(';')[0]?.trim().toLowerCase() ?? '';
+  return ALLOWED_RADIO_MIME_TYPES.has(baseType) ? baseType : null;
+}
+
 export function createRadioRouter(adapter: RadioAdapter) {
   const router = new Hono();
 
@@ -77,10 +99,21 @@ export function createRadioRouter(adapter: RadioAdapter) {
         maxBytes: 100 * 1024 * 1024, // 100MB streaming cap per connection
       });
 
-      const contentType = upstreamRes.headers.get('content-type') || 'audio/mpeg';
+      if (!upstreamRes.ok) {
+        await upstreamRes.body?.cancel().catch(() => undefined);
+        throw new Error(`Upstream returned HTTP ${upstreamRes.status}`);
+      }
 
-      // Forward stream headers
-      c.header('Content-Type', contentType);
+      const safeContentType = resolveSafeRadioContentType(upstreamRes.headers.get('content-type'));
+      if (!safeContentType) {
+        await upstreamRes.body?.cancel().catch(() => undefined);
+        throw new Error('Upstream returned disallowed stream content type');
+      }
+
+      // Forward safe allowlisted stream headers with sandbox isolation
+      c.header('Content-Type', safeContentType);
+      c.header('X-Content-Type-Options', 'nosniff');
+      c.header('Content-Security-Policy', "default-src 'none'; sandbox");
       c.header('Cache-Control', 'no-cache, no-store');
       c.header('X-GEV-Station-ID', station.id);
       c.header('X-GEV-Station-Name', encodeURIComponent(station.name));

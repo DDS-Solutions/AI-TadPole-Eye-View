@@ -90,6 +90,41 @@ describe('Overpass QL Sanitizer & Security Guard (PLAN.md §10 Phase 1 Item 4)',
     );
   });
 
+  it('H-03: rejects oversized or inverted fallbackBbox coordinates', () => {
+    expect(() =>
+      sanitizeOverpassQuery('node["amenity"="cafe"]; out;', {
+        fallbackBbox: { min_lat: -90, min_lon: -180, max_lat: 90, max_lon: 180 },
+      })
+    ).toThrow(/exceeds maximum allowed/);
+
+    expect(() =>
+      sanitizeOverpassQuery('node["amenity"="cafe"]; out;', {
+        fallbackBbox: { min_lat: 39, min_lon: -122, max_lat: 38, max_lon: -121 },
+      })
+    ).toThrow(/cannot exceed North latitude/);
+
+    fc.assert(
+      fc.property(
+        fc.double({ min: -80, max: 70, noNaN: true }),
+        fc.double({ min: -170, max: 160, noNaN: true }),
+        fc.double({ min: 5.01, max: 20, noNaN: true }),
+        (lat, lon, span) => {
+          expect(() =>
+            sanitizeOverpassQuery('node["amenity"="cafe"]; out;', {
+              fallbackBbox: {
+                min_lat: lat,
+                min_lon: lon,
+                max_lat: Math.min(90, lat + span),
+                max_lon: Math.min(180, lon + span),
+              },
+            })
+          ).toThrow(/exceeds maximum allowed/);
+        }
+      ),
+      { numRuns: 50 }
+    );
+  });
+
   it('BENCHMARK: sanitizes query in < 1ms', () => {
     const raw =
       '[timeout:10][bbox:37.0,-122.5,38.0,-121.5]; (node["amenity"="hospital"]; way["amenity"="hospital"];); out center;';

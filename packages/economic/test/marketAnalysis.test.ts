@@ -258,6 +258,34 @@ describe('Deterministic Market Context & Evidence Synthesis (Task 9.4 & ADR 0058
       expect(densityDis?.resolution_state).toBe('unresolved_preserved');
     });
 
+    it('M-01: handles zero population without division-by-zero Infinity crash', () => {
+      const zeroPopAcs: EconomicEvidenceRecord[] = [
+        {
+          ...mockAcsEvidence[0]!,
+          estimate: {
+            status: 'available',
+            value: 0,
+            margin_of_error: 0,
+            confidence_level: 0.9,
+            sample_size: null,
+            unit: 'people',
+          },
+        },
+      ];
+      const result = analyzeMarketContext(
+        {
+          tenant_id: 'tenant-demo',
+          target_geography: mockGeographyTravis,
+          acs_evidence: zeroPopAcs,
+          cbp_evidence: mockCbpEvidence,
+          osm_footprint: mockOsmFootprint,
+        },
+        mockClockTimestamp
+      );
+      expect(result.derived_metrics.establishments_per_10k_residents.status).toBe('not_applicable');
+      expect(result.derived_metrics.population_per_establishment.status).toBe('available');
+    });
+
     it('strictly enforces zero-coercion when CBP payroll or employment is suppressed', () => {
       const suppressedCbpEvidence: EconomicEvidenceRecord[] = [
         {

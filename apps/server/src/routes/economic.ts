@@ -11,6 +11,7 @@ import type {
 import { generateBusinessContextPreview, hardenBusinessPreviewWithPromptGuard } from '@gev/ops-mcp';
 import { EconomicFixtureAdapter } from '@gev/providers';
 import { type Context, Hono } from 'hono';
+import { readBoundedJsonBody } from '../middleware/boundedJsonBody.js';
 import type { InMemoryRateLimiter, OpsAuthAdapter } from '../middleware/opsAuth.js';
 import { createBusinessContextRouter } from './businessContextRoutes.js';
 import { createEvidenceReceiptRouter } from './evidenceReceiptRoutes.js';
@@ -137,19 +138,10 @@ export function createEconomicRouter(options: EconomicRouterOptions): Hono {
       );
     }
 
-    // 5. Parse request body
-    let rawBody: unknown;
-    try {
-      rawBody = await context.req.json();
-    } catch {
-      return context.json(
-        {
-          error: 'Invalid JSON request payload',
-          code: 'INVALID_INPUT',
-        },
-        400
-      );
-    }
+    // 5. Parse bounded request body
+    const bodyResult = await readBoundedJsonBody(context, { setPrivateHeaders: true });
+    if (!bodyResult.ok) return bodyResult.response;
+    const rawBody = bodyResult.data;
 
     const parsedInput = BusinessContextInputSchema.safeParse(rawBody);
     if (!parsedInput.success) {
