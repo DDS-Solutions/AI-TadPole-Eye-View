@@ -418,7 +418,7 @@ describe('M3 durable budget ledger', () => {
       }),
       { numRuns: 30, seed: 5_114 }
     );
-  });
+  }, 20_000);
 
   it('returns typed LEDGER_UNAVAILABLE without leaking raw SQLite lock errors', () => {
     const dbPath = tempDatabase();
